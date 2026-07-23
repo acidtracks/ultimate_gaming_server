@@ -1,4 +1,2 @@
-src/
-pkg/
-*.pkg.tar.zst
-ultimate_gaming_server/
+/target
+__pycache__/
