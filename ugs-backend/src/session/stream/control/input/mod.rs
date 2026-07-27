@@ -10,7 +10,7 @@ use tokio::sync::Notify;
 use self::gamepad::Gamepad;
 use self::gamepad::GamepadConfig;
 use self::remap::{HoldToHome, HoldTransition};
-use crate::session::compositor::input::CompositorInputEvent;
+use ugs_interop::input::CompositorInputEvent;
 use crate::session::manager::SessionShutdownReason;
 
 use self::{

@@ -9,11 +9,10 @@ use tokio_enet::{Event, Host, HostConfig, Packet, PacketMode, PeerState};
 
 use self::input::gamepad::GamepadConfig;
 use self::{feedback::FeedbackCommand, input::InputHandler};
+use ugs_interop::frame::{HdrMetadata, HdrModeState};
+use ugs_interop::input::CompositorInputEvent;
+
 use crate::crypto::{decrypt, encrypt};
-use crate::session::compositor::{
-	frame::{HdrMetadata, HdrModeState},
-	input::CompositorInputEvent,
-};
 use crate::session::manager::SessionShutdownReason;
 use crate::session::stream::audio::AudioStartHandle;
 use crate::session::stream::video::VideoStreamHandle;

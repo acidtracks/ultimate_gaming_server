@@ -32,7 +32,7 @@ use crate::session::manager::SessionShutdownReason;
 use crate::session::SessionContext;
 
 use self::frame::ExportedFrame;
-use self::input::CompositorInputEvent;
+use ugs_interop::input::CompositorInputEvent;
 use self::state::UgsCompositor;
 
 /// Keyboard configuration for the compositor's XKB state.

@@ -3,5 +3,6 @@
 //! and enums only.
 
 pub mod frame;
+pub mod input;
 pub mod packet;
 pub mod reconfigure;
