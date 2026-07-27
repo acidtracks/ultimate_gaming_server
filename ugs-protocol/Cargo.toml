@@ -1,0 +1,37 @@
+[package]
+name = "ugs-protocol"
+version.workspace = true
+edition = "2021"
+
+[dependencies]
+aes = "0.9.1"
+async-shutdown = "0.2.2"
+async-trait = "0.1.89"
+aws-lc-rs = "1.17.0"
+dirs = "6.0.0"
+hex = "0.4.3"
+http-body-util = "0.1.3"
+hyper = { version = "1.10.1", features = ["server", "http1"] }
+image = "0.25.10"
+notify-rust = "4.17.0"
+open = "5.3.5"
+rtsp-types = "0.1.3"
+rustls = "0.23.40"
+rustls-pemfile = "2.2.0"
+sdp-types = "0.1.8"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+sha2 = "0.11.0"
+shellexpand = "3.1.2"
+tokio = { version = "1.52.3", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "tracing"] }
+toml = "1.1.2"
+tracing = "0.1.44"
+ugs-backend = { path = "../ugs-backend" }
+ugs-config = { path = "../ugs-config" }
+ugs-session = { path = "../ugs-session" }
+ugs-stream = { path = "../ugs-stream" }
+ugs-webserver = { path = "../ugs-webserver" }
+url = "2.5.8"
+uuid = { version = "1.23.3", features = ["v4"] }
+x509-parser = "0.18.1"
+zbus = { version = "5.16.0", default-features = false, features = ["tokio"] }

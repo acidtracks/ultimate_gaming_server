@@ -5,7 +5,9 @@
 //! touches the compositor/session state machine.
 
 use std::io::IsTerminal;
+use std::net::ToSocketAddrs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use async_shutdown::ShutdownManager;
@@ -18,14 +20,15 @@ use tracing_subscriber::EnvFilter;
 use ugs_apps::ApplicationConfig;
 use ugs_apps::ApplicationScannerConfig;
 
-use ugs_stream::StreamConfig;
 use ugs_backend::ShutdownReason;
-use ugs_frontend::backend_client;
-use ugs_frontend::clients::ClientManager;
 use ugs_frontend::discovery::MdnsDiscovery;
-use ugs_frontend::rtsp::RtspServer;
 use ugs_frontend::tls;
-use ugs_frontend::webserver::{Webserver, WebserverConfig};
+use ugs_protocol::backend_client;
+use ugs_protocol::clients::ClientManager;
+use ugs_protocol::rtsp::RtspServer;
+use ugs_protocol::service::{GameStreamService, WebserverConfig};
+use ugs_protocol::tls::build_server_config;
+use ugs_stream::StreamConfig;
 
 /// How long to wait between retries while the backend's D-Bus name isn't reachable yet.
 const BACKEND_CONNECT_RETRY_INTERVAL: Duration = Duration::from_secs(1);
@@ -128,13 +131,13 @@ async fn main() -> Result<(), ()> {
 		}
 	});
 
-	let (cert, pkey) = tls::load_or_create_certificate(&config.webserver)?;
+	let (cert, pkey) = tls::load_or_create_certificate(&config.webserver.certificate, &config.webserver.private_key)?;
 
 	tracing::info!("Connecting to ugs-backend...");
 	let backend = backend_client::connect(BACKEND_CONNECT_RETRY_INTERVAL, BACKEND_CONNECT_MAX_ATTEMPTS).await?;
 	tracing::info!("Connected to ugs-backend.");
 
-	let client_manager = ClientManager::new(cert.clone(), pkey.clone())?;
+	let client_manager = ClientManager::new(cert.clone(), pkey)?;
 
 	let _rtsp_server = RtspServer::new(
 		config.address.clone(),
@@ -146,27 +149,73 @@ async fn main() -> Result<(), ()> {
 		shutdown.clone(),
 	);
 
-	let _webserver = Webserver::new(
-		config.name.clone(),
-		config.address.clone(),
-		config.stream.port,
-		config.webserver.clone(),
-		config.applications.clone(),
-		client_manager.persistent_state().get_uuid()?.to_string(),
-		cert,
-		client_manager,
-		backend,
+	let service = Arc::new(
+		GameStreamService::new(
+			config.name.clone(),
+			config.stream.port,
+			config.webserver.clone(),
+			config.applications.clone(),
+			client_manager.persistent_state().get_uuid()?.to_string(),
+			cert,
+			client_manager,
+			backend,
+			shutdown.clone(),
+			args.config.clone(),
+		)
+		.await?,
+	);
+
+	let http_address = (config.address.as_str(), config.webserver.port)
+		.to_socket_addrs()
+		.map_err(|e| {
+			tracing::error!(
+				"Failed to resolve address '{}' port {}: {e}",
+				config.address,
+				config.webserver.port
+			)
+		})?
+		.next()
+		.ok_or_else(|| {
+			tracing::error!(
+				"Failed to resolve address '{}' port {}",
+				config.address,
+				config.webserver.port
+			)
+		})?;
+	ugs_webserver::serve_http(http_address, service.clone(), shutdown.clone(), ShutdownReason::HttpShutdown);
+
+	let https_address = (config.address.as_str(), config.webserver.port_https)
+		.to_socket_addrs()
+		.map_err(|e| {
+			tracing::error!(
+				"Failed to resolve address '{}' port {}: {e}",
+				config.address,
+				config.webserver.port_https
+			)
+		})?
+		.next()
+		.ok_or_else(|| {
+			tracing::error!(
+				"Failed to resolve address '{}' port {}",
+				config.address,
+				config.webserver.port_https
+			)
+		})?;
+	let tls_config = build_server_config(&config.webserver.certificate, &config.webserver.private_key)?;
+	ugs_webserver::serve_https(
+		https_address,
+		tls_config,
+		service,
 		shutdown.clone(),
-		args.config.clone(),
-	)
-	.await?;
+		ShutdownReason::HttpsShutdown,
+	);
 
 	let _discovery = MdnsDiscovery::spawn(&config.address, config.webserver.port, &config.name);
 
 	tracing::info!("Ultimate Gaming Server frontend is ready and waiting for connections.");
 
 	shutdown.wait_shutdown_triggered().await;
-	drop((_rtsp_server, _webserver, _discovery));
+	drop((_rtsp_server, _discovery));
 
 	let exit_code = shutdown.wait_shutdown_complete().await;
 	tracing::debug!("Successfully waited for shutdown to complete.");

@@ -25,8 +25,9 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use ugs_backend::dbus::ReconfigurableConfigDto;
+use ugs_webserver::bad_request;
 
-use super::Webserver;
+use super::GameStreamService;
 
 /// Hard cap on the request body size, well above any real config but small enough to reject
 /// a garbage/oversized request cheaply.
@@ -64,33 +65,33 @@ async fn read_json_body(request: Request<hyper::body::Incoming>) -> Result<Recon
 fn json_response(value: &ReconfigureResponse) -> Response<Full<Bytes>> {
 	let bytes = match serde_json::to_vec(value) {
 		Ok(bytes) => bytes,
-		Err(e) => return super::bad_request(format!("Failed to serialize response: {e}")),
+		Err(e) => return bad_request(format!("Failed to serialize response: {e}")),
 	};
 	Response::builder()
 		.status(StatusCode::OK)
 		.header("content-type", "application/json")
 		.body(Full::new(Bytes::from(bytes)))
-		.unwrap_or_else(|_| super::bad_request("Failed to build response.".to_string()))
+		.unwrap_or_else(|_| bad_request("Failed to build response.".to_string()))
 }
 
-impl Webserver {
+impl GameStreamService {
 	pub(super) async fn config_preview(&self, request: Request<hyper::body::Incoming>) -> Response<Full<Bytes>> {
 		let candidate = match read_json_body(request).await {
 			Ok(candidate) => candidate,
-			Err(e) => return super::bad_request(e),
+			Err(e) => return bad_request(e),
 		};
 
 		let (diff, outcome) = match self.backend.reconfigure(candidate.clone()).await {
 			Ok(result) => result,
 			Err(e) => {
 				tracing::warn!("reconfigure() (preview) failed: {e}");
-				return super::bad_request("Failed to compute config diff.".to_string());
+				return bad_request("Failed to compute config diff.".to_string());
 			},
 		};
 
 		let token = match token_for(&candidate) {
 			Ok(token) => token,
-			Err(e) => return super::bad_request(e),
+			Err(e) => return bad_request(e),
 		};
 
 		json_response(&ReconfigureResponse {
@@ -107,28 +108,28 @@ impl Webserver {
 		params: HashMap<String, String>,
 	) -> Response<Full<Bytes>> {
 		let Some(provided_token) = params.get("token") else {
-			return super::bad_request("Missing 'token' query parameter.".to_string());
+			return bad_request("Missing 'token' query parameter.".to_string());
 		};
 
 		let candidate = match read_json_body(request).await {
 			Ok(candidate) => candidate,
-			Err(e) => return super::bad_request(e),
+			Err(e) => return bad_request(e),
 		};
 
 		let expected_token = match token_for(&candidate) {
 			Ok(token) => token,
-			Err(e) => return super::bad_request(e),
+			Err(e) => return bad_request(e),
 		};
 		if &expected_token != provided_token {
 			tracing::warn!("Config confirm rejected: token doesn't match the submitted candidate (stale preview?)");
-			return super::bad_request(
+			return bad_request(
 				"Token does not match the submitted config -- request a fresh preview.".to_string(),
 			);
 		}
 
 		if let Err(e) = self.persist_candidate(&candidate) {
 			tracing::error!("Failed to persist config: {e}");
-			return super::bad_request("Failed to persist configuration.".to_string());
+			return bad_request("Failed to persist configuration.".to_string());
 		}
 
 		// Recompute the diff at apply time rather than trusting the preview's -- the
@@ -137,7 +138,7 @@ impl Webserver {
 			Ok(result) => result,
 			Err(e) => {
 				tracing::warn!("reconfigure() (confirm) failed: {e}");
-				return super::bad_request("Config saved, but failed to classify the reconfiguration.".to_string());
+				return bad_request("Config saved, but failed to classify the reconfiguration.".to_string());
 			},
 		};
 

@@ -10,10 +10,11 @@ use hyper::{
 use notify_rust::Notification;
 use tokio::sync::Notify;
 
+use ugs_backend::ShutdownReason;
+use ugs_webserver::bad_request;
+
 use crate::clients::ClientManager;
 use crate::clients::PendingClient;
-use crate::webserver::bad_request;
-use ugs_backend::ShutdownReason;
 
 /// Extract a required query parameter, or return a 400 bad-request response.
 macro_rules! require_param {

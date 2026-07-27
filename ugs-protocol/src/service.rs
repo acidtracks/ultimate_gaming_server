@@ -1,35 +1,29 @@
-use std::{
-	collections::HashMap,
-	convert::Infallible,
-	net::{IpAddr, SocketAddr, ToSocketAddrs},
-	path::PathBuf,
-	str::FromStr,
-};
+//! The GameStream/NVHTTP HTTP(S) API surface: serverinfo, pairing, applist/appasset,
+//! launch/resume/cancel, and the config reconfiguration endpoints. Implements
+//! `ugs_webserver::HttpHandler` -- transport (listening, TLS, accept loops) lives entirely in
+//! `ugs-webserver`; this module only ever receives an already-accepted request to dispatch.
+
+use std::{collections::HashMap, net::SocketAddr, path::PathBuf, str::FromStr};
 
 use async_shutdown::ShutdownManager;
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::{
 	body::Bytes,
 	header::{self, HeaderValue},
-	service::service_fn,
 	Method, Request, Response, StatusCode,
 };
-use hyper_util::rt::tokio::TokioIo;
 use image::imageops::FilterType;
 use image::ImageFormat;
-use network_interface::NetworkInterfaceConfig;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
-use socket2::{Domain, Protocol, Socket, Type};
-use tokio::net::TcpListener;
-
-use crate::backend_client::BackendProxy;
-use crate::{clients::ClientManager, tls::TlsAcceptor};
 
 use ugs_backend::dbus::{SessionContextDto, SessionKeyDataDto};
 use ugs_backend::ShutdownReason;
 use ugs_session::{application::ApplicationConfig, APP_LAUNCH_HTTP_TIMEOUT_SECS};
 use ugs_stream::audio::AudioChannels;
+use ugs_webserver::{bad_request, not_found, rtsp_host, unauthorized, HttpHandler};
+
+use crate::backend_client::BackendProxy;
+use crate::clients::ClientManager;
 
 use self::pairing::handle_pair_request;
 
@@ -91,8 +85,10 @@ enum ServerCodecModeSupport {
 	Av1High10444 = 0x00400000,  // Sunshine extension
 }
 
+/// The GameStream HTTP(S) API implementation. Constructed once at startup and handed to
+/// `ugs_webserver::serve_http`/`serve_https` as the `HttpHandler`.
 #[derive(Clone)]
-pub struct Webserver {
+pub struct GameStreamService {
 	name: String,
 	rtsp_port: u16,
 	webserver_config: WebserverConfig,
@@ -103,17 +99,16 @@ pub struct Webserver {
 	server_certs: String,
 	hdr_supported: bool,
 	shutdown: ShutdownManager<ShutdownReason>,
-	/// Path to the shared `config.toml` -- see `crate::webserver::config`'s reconfiguration
-	/// endpoints, the only thing here that writes it.
+	/// Path to the shared `config.toml` -- see `service::config`'s reconfiguration endpoints,
+	/// the only thing here that writes it.
 	config_path: PathBuf,
 }
 
-impl Webserver {
+impl GameStreamService {
 	#[allow(clippy::result_unit_err)]
 	#[allow(clippy::too_many_arguments)]
 	pub async fn new(
 		name: String,
-		address: String,
 		rtsp_port: u16,
 		webserver_config: WebserverConfig,
 		applications: Vec<ApplicationConfig>,
@@ -132,7 +127,7 @@ impl Webserver {
 			.await
 			.map_err(|e| tracing::error!("Failed to query backend capabilities: {e}"))?;
 
-		let server = Self {
+		Ok(Self {
 			name,
 			rtsp_port,
 			webserver_config,
@@ -142,320 +137,13 @@ impl Webserver {
 			backend,
 			server_certs,
 			hdr_supported,
-			shutdown: shutdown.clone(),
+			shutdown,
 			config_path,
-		};
-
-		// Run HTTP webserver.
-		let http_address = (address.as_str(), server.webserver_config.port)
-			.to_socket_addrs()
-			.map_err(|e| {
-				tracing::error!(
-					"Failed to resolve address '{}' port {}: {e}",
-					address,
-					server.webserver_config.port
-				)
-			})?
-			.next()
-			.ok_or_else(|| {
-				tracing::error!(
-					"Failed to resolve address '{}' port {}",
-					address,
-					server.webserver_config.port
-				)
-			})?;
-
-		tokio::spawn({
-			let server = server.clone();
-			let shutdown = shutdown.clone();
-
-			async move {
-				let server = server.clone();
-				let _ = shutdown
-					.wrap_cancel(
-						shutdown.wrap_trigger_shutdown(ShutdownReason::HttpShutdown, async move {
-							let listener = bind_listener(http_address)
-								.map_err(|e| tracing::error!("Failed to bind to address {http_address}: {e}"))?;
-
-							tracing::debug!("HTTP server listening for connections on {http_address}");
-							loop {
-								let (connection, address) = listener
-									.accept()
-									.await
-									.map_err(|e| tracing::error!("Failed to accept connection: {e}"))?;
-								tracing::trace!("Accepted connection from {address}.");
-
-								let address = connection.local_addr().ok().map(unmap_v4_mapped);
-								let mac_address = if let Some(address) = address {
-									get_mac_address(address.ip()).unwrap_or(None)
-								} else {
-									None
-								};
-
-								let io = TokioIo::new(connection);
-
-								tokio::spawn({
-									let server = server.clone();
-									let shutdown = server.shutdown.clone();
-									async move {
-										let _ = shutdown
-											.wrap_cancel(async move {
-												let _ = hyper::server::conn::http1::Builder::new()
-													.serve_connection(
-														io,
-														service_fn(|request| {
-															server.serve(
-																request,
-																address,
-																mac_address.clone(),
-																false,
-																None,
-															)
-														}),
-													)
-													.await;
-											})
-											.await;
-									}
-								});
-							}
-
-							// Is there another way to define the return type of this function?
-							#[allow(unreachable_code)]
-							Ok::<(), ()>(())
-						}),
-					)
-					.await;
-
-				tracing::debug!("HTTP server shutting down.");
-			}
-		});
-
-		// Run HTTPS webserver.
-		let https_address = (address.as_str(), server.webserver_config.port_https)
-			.to_socket_addrs()
-			.map_err(|e| {
-				tracing::error!(
-					"Failed to resolve address '{}' port {}: {e}",
-					address,
-					server.webserver_config.port_https
-				)
-			})?
-			.next()
-			.ok_or_else(|| {
-				tracing::error!(
-					"Failed to resolve address '{}' port {}",
-					address,
-					server.webserver_config.port_https
-				)
-			})?;
-
-		tokio::spawn({
-			let server = server.clone();
-			async move {
-				let _ = shutdown
-					.wrap_cancel(
-						shutdown.wrap_trigger_shutdown(ShutdownReason::HttpsShutdown, async move {
-							let listener = bind_listener(https_address)
-								.map_err(|e| tracing::error!("Failed to bind to address '{:?}': {e}", https_address))?;
-							let acceptor = TlsAcceptor::from_config(
-								server.webserver_config.certificate.clone(),
-								server.webserver_config.private_key.clone(),
-							)?;
-
-							tracing::debug!("HTTPS server listening for connections on {https_address}");
-							loop {
-								let (connection, address) = listener
-									.accept()
-									.await
-									.map_err(|e| tracing::error!("Failed to accept connection: {e}"))?;
-								tracing::trace!("Accepted TLS connection from {address}.");
-
-								let address = connection.local_addr().ok().map(unmap_v4_mapped);
-								let mac_address = if let Some(address) = address {
-									get_mac_address(address.ip()).unwrap_or(None)
-								} else {
-									None
-								};
-
-								let connection = match acceptor.accept(connection).await {
-									Ok(connection) => connection,
-									Err(()) => continue,
-								};
-
-								// Extract peer certificate fingerprint from TLS connection for mTLS verification.
-								let peer_cert_fingerprint = connection
-									.get_ref()
-									.1
-									.peer_certificates()
-									.and_then(|certs| certs.first())
-									.map(|cert| hex::encode(Sha256::digest(cert.as_ref())));
-
-								let io = TokioIo::new(connection);
-
-								tokio::spawn({
-									let server = server.clone();
-									let shutdown = server.shutdown.clone();
-									async move {
-										let _ = shutdown
-											.wrap_cancel(async move {
-												let _ = hyper::server::conn::http1::Builder::new()
-													.serve_connection(
-														io,
-														service_fn(|request| {
-															server.serve(
-																request,
-																address,
-																mac_address.clone(),
-																true,
-																peer_cert_fingerprint.clone(),
-															)
-														}),
-													)
-													.await;
-											})
-											.await;
-									}
-								});
-							}
-
-							// Is there another way to define the return type of this function?
-							#[allow(unreachable_code)]
-							Ok::<(), ()>(())
-						}),
-					)
-					.await;
-
-				tracing::debug!("HTTPS server shutting down.");
-			}
-		});
-
-		Ok(server)
+		})
 	}
 
-	async fn serve(
-		&self,
-		request: Request<hyper::body::Incoming>,
-		local_address: Option<SocketAddr>,
-		mac_address: Option<String>,
-		https: bool,
-		peer_cert_fingerprint: Option<String>,
-	) -> Result<Response<Full<Bytes>>, Infallible> {
-		let params = request
-			.uri()
-			.query()
-			.map(|v| url::form_urlencoded::parse(v.as_bytes()).into_owned().collect())
-			.unwrap_or_default();
-
-		tracing::debug!("Received {} request for {}.", request.method(), request.uri().path());
-
-		let response = if https {
-			match (request.method(), request.uri().path()) {
-				(&Method::GET, "/serverinfo") => self.server_info(params, local_address, mac_address, https).await,
-				(&Method::GET, "/applist") => {
-					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
-						return Ok(resp);
-					}
-					self.app_list()
-				},
-				(&Method::GET, "/appasset") => {
-					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
-						return Ok(resp);
-					}
-					self.app_asset(params)
-				},
-				(&Method::GET, "/pair") => {
-					if !self.webserver_config.enable_pairing {
-						tracing::warn!("Pairing is disabled in configuration.");
-						return Ok(bad_request("Pairing is disabled.".to_string()));
-					}
-					handle_pair_request(
-						request,
-						params,
-						local_address,
-						&self.server_certs,
-						&self.client_manager,
-						self.webserver_config.port,
-						&self.shutdown,
-					)
-					.await
-				},
-				(&Method::GET, "/unpair") => self.unpair(params).await,
-				(&Method::GET, "/launch") => {
-					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
-						return Ok(resp);
-					}
-					self.launch(params, local_address).await
-				},
-				(&Method::GET, "/resume") => {
-					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
-						return Ok(resp);
-					}
-					self.resume(params, local_address).await
-				},
-				(&Method::GET, "/cancel") => {
-					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
-						return Ok(resp);
-					}
-					self.cancel().await
-				},
-				(&Method::POST, "/config/preview") => {
-					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
-						return Ok(resp);
-					}
-					self.config_preview(request).await
-				},
-				(&Method::POST, "/config/confirm") => {
-					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
-						return Ok(resp);
-					}
-					self.config_confirm(request, params).await
-				},
-				(method, uri) => {
-					tracing::warn!("Unhandled {method} request with URI '{uri}'");
-					not_found()
-				},
-			}
-		} else {
-			match (request.method(), request.uri().path()) {
-				(&Method::GET, "/serverinfo") => self.server_info(params, local_address, mac_address, https).await,
-				(&Method::GET, "/pair") => {
-					if !self.webserver_config.enable_pairing {
-						tracing::warn!("Pairing is disabled in configuration.");
-						return Ok(bad_request("Pairing is disabled.".to_string()));
-					}
-					handle_pair_request(
-						request,
-						params,
-						local_address,
-						&self.server_certs,
-						&self.client_manager,
-						self.webserver_config.port,
-						&self.shutdown,
-					)
-					.await
-				},
-				(&Method::GET, "/pin") => {
-					if !self.webserver_config.enable_pairing {
-						return Ok(bad_request("Pairing is disabled.".to_string()));
-					}
-					self.pin(params)
-				},
-				(&Method::POST, "/submit-pin") => {
-					if !self.webserver_config.enable_pairing {
-						return Ok(bad_request("Pairing is disabled.".to_string()));
-					}
-					self.submit_pin(request).await
-				},
-				(&Method::GET, "/unpair") => self.unpair(params).await,
-				(method, uri) => {
-					tracing::warn!("Unhandled {method} request with URI '{uri}'");
-					not_found()
-				},
-			}
-		};
-
-		Ok(response)
+	pub fn webserver_config(&self) -> &WebserverConfig {
+		&self.webserver_config
 	}
 
 	fn app_list(&self) -> Response<Full<Bytes>> {
@@ -647,7 +335,7 @@ impl Webserver {
 			})
 			.filter(|id| !id.is_empty())
 			.unwrap_or_else(|| "0123456789ABCDEF".to_string());
-		let content = include_bytes!("../../../assets/pin.html");
+		let content = include_bytes!("../../assets/pin.html");
 		let html = String::from_utf8_lossy(content);
 		let html = html.replace("{{UNIQUE_ID}}", &unique_id);
 		let mut response = Response::new(Full::new(Bytes::from(html)));
@@ -1013,50 +701,130 @@ impl Webserver {
 	}
 }
 
-/// Bind a TCP listener for the webserver. When the address is IPv6 we disable
-/// `IPV6_V6ONLY` so the single socket also accepts IPv4-mapped connections. This
-/// lets clients reach us over whichever family mDNS advertised (avahi publishes
-/// both an A and AAAA record), avoiding the "online/offline" flip-flop that
-/// happens when one family has no listener.
-fn bind_listener(address: SocketAddr) -> std::io::Result<TcpListener> {
-	let socket = Socket::new(Domain::for_address(address), Type::STREAM, Some(Protocol::TCP))?;
-	if address.is_ipv6() {
-		socket.set_only_v6(false)?;
-	}
-	socket.set_reuse_address(true)?;
-	socket.bind(&address.into())?;
-	socket.listen(1024)?;
-	socket.set_nonblocking(true)?;
-	TcpListener::from_std(socket.into())
-}
+#[async_trait::async_trait]
+impl HttpHandler for GameStreamService {
+	async fn handle(
+		&self,
+		request: Request<hyper::body::Incoming>,
+		local_address: Option<SocketAddr>,
+		mac_address: Option<String>,
+		https: bool,
+		peer_cert_fingerprint: Option<String>,
+	) -> Response<Full<Bytes>> {
+		let params = request
+			.uri()
+			.query()
+			.map(|v| url::form_urlencoded::parse(v.as_bytes()).into_owned().collect())
+			.unwrap_or_default();
 
-/// Collapse an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) back to plain IPv4.
-/// Connections arriving over IPv4 on a dual-stack socket report such an address;
-/// normalizing keeps MAC lookups and session URLs using the real IPv4 address.
-fn unmap_v4_mapped(addr: SocketAddr) -> SocketAddr {
-	match addr.ip() {
-		IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
-			Some(v4) => SocketAddr::new(IpAddr::V4(v4), addr.port()),
-			None => addr,
-		},
-		IpAddr::V4(_) => addr,
-	}
-}
+		tracing::debug!("Received {} request for {}.", request.method(), request.uri().path());
 
-/// Format an IP address for use as the host part of an RTSP URL. IPv6 addresses
-/// must be wrapped in brackets (`rtsp://[::1]:48010`) to be a valid URL.
-fn rtsp_host(ip: IpAddr) -> String {
-	match ip {
-		IpAddr::V4(v4) => v4.to_string(),
-		IpAddr::V6(v6) => format!("[{v6}]"),
+		if https {
+			match (request.method(), request.uri().path()) {
+				(&Method::GET, "/serverinfo") => self.server_info(params, local_address, mac_address, https).await,
+				(&Method::GET, "/applist") => {
+					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
+						return resp;
+					}
+					self.app_list()
+				},
+				(&Method::GET, "/appasset") => {
+					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
+						return resp;
+					}
+					self.app_asset(params)
+				},
+				(&Method::GET, "/pair") => {
+					if !self.webserver_config.enable_pairing {
+						tracing::warn!("Pairing is disabled in configuration.");
+						return bad_request("Pairing is disabled.".to_string());
+					}
+					handle_pair_request(
+						request,
+						params,
+						local_address,
+						&self.server_certs,
+						&self.client_manager,
+						self.webserver_config.port,
+						&self.shutdown,
+					)
+					.await
+				},
+				(&Method::GET, "/unpair") => self.unpair(params).await,
+				(&Method::GET, "/launch") => {
+					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
+						return resp;
+					}
+					self.launch(params, local_address).await
+				},
+				(&Method::GET, "/resume") => {
+					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
+						return resp;
+					}
+					self.resume(params, local_address).await
+				},
+				(&Method::GET, "/cancel") => {
+					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
+						return resp;
+					}
+					self.cancel().await
+				},
+				(&Method::POST, "/config/preview") => {
+					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
+						return resp;
+					}
+					self.config_preview(request).await
+				},
+				(&Method::POST, "/config/confirm") => {
+					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
+						return resp;
+					}
+					self.config_confirm(request, params).await
+				},
+				(method, uri) => {
+					tracing::warn!("Unhandled {method} request with URI '{uri}'");
+					not_found()
+				},
+			}
+		} else {
+			match (request.method(), request.uri().path()) {
+				(&Method::GET, "/serverinfo") => self.server_info(params, local_address, mac_address, https).await,
+				(&Method::GET, "/pair") => {
+					if !self.webserver_config.enable_pairing {
+						tracing::warn!("Pairing is disabled in configuration.");
+						return bad_request("Pairing is disabled.".to_string());
+					}
+					handle_pair_request(
+						request,
+						params,
+						local_address,
+						&self.server_certs,
+						&self.client_manager,
+						self.webserver_config.port,
+						&self.shutdown,
+					)
+					.await
+				},
+				(&Method::GET, "/pin") => {
+					if !self.webserver_config.enable_pairing {
+						return bad_request("Pairing is disabled.".to_string());
+					}
+					self.pin(params)
+				},
+				(&Method::POST, "/submit-pin") => {
+					if !self.webserver_config.enable_pairing {
+						return bad_request("Pairing is disabled.".to_string());
+					}
+					self.submit_pin(request).await
+				},
+				(&Method::GET, "/unpair") => self.unpair(params).await,
+				(method, uri) => {
+					tracing::warn!("Unhandled {method} request with URI '{uri}'");
+					not_found()
+				},
+			}
+		}
 	}
-}
-
-fn bad_request(message: String) -> Response<Full<Bytes>> {
-	Response::builder()
-		.status(StatusCode::BAD_REQUEST)
-		.body(Full::new(Bytes::from(message)))
-		.unwrap()
 }
 
 fn xml_error(status_code: u16, message: &str) -> Response<Full<Bytes>> {
@@ -1111,41 +879,6 @@ fn fit_to_boxart(asset: image::DynamicImage) -> image::DynamicImage {
 	image::imageops::overlay(&mut canvas, &resized.to_rgba8(), offset_x as i64, offset_y as i64);
 
 	image::DynamicImage::ImageRgba8(canvas)
-}
-
-fn unauthorized(message: &str) -> Response<Full<Bytes>> {
-	Response::builder()
-		.status(StatusCode::UNAUTHORIZED)
-		.body(Full::new(Bytes::from(message.to_string())))
-		.unwrap()
-}
-
-fn not_found() -> Response<Full<Bytes>> {
-	Response::builder()
-		.status(StatusCode::NOT_FOUND)
-		.body(Full::new(Bytes::from("NOT FOUND")))
-		.unwrap()
-}
-
-fn get_mac_address(address: IpAddr) -> Result<Option<String>, ()> {
-	let interfaces = network_interface::NetworkInterface::show()
-		.map_err(|e| tracing::warn!("Failed to retrieve network interfaces: {e}"))?;
-
-	for interface in interfaces {
-		for interface_address in interface.addr {
-			if interface_address.ip() == address {
-				tracing::debug!(
-					"Found MAC address for address {:?}: {:?}",
-					address,
-					interface.mac_addr.as_ref().unwrap_or(&"None".to_string())
-				);
-				return Ok(interface.mac_addr);
-			}
-		}
-	}
-
-	tracing::warn!("No interface found matching address {:?}", address);
-	Ok(None)
 }
 
 fn escape_xml(input: impl AsRef<str>) -> String {
