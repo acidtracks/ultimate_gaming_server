@@ -2,10 +2,11 @@ pub mod convert;
 pub mod cuda;
 pub mod dmabuf;
 pub mod encode;
-pub mod frame;
 pub mod hdr_sei;
 pub mod import;
 pub mod nvenc;
+
+pub use ugs_interop::frame;
 
 use serde::{Deserialize, Serialize};
 

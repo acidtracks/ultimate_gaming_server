@@ -40,12 +40,7 @@ pub enum EncoderInput<'a> {
 	},
 }
 
-/// A single encoded packet, backend-agnostic.
-pub struct EncodedPacket {
-	pub data: Vec<u8>,
-	pub is_key_frame: bool,
-	pub pts: u64,
-}
+pub use ugs_interop::packet::EncodedPacket;
 
 /// Error from an encode attempt, distinguishing unrecoverable device loss (Vulkan only; the
 /// whole encoding loop must exit) from a recoverable per-frame failure (log and skip).

@@ -2551,6 +2551,7 @@ dependencies = [
  "rusty_ffmpeg",
  "serde",
  "tracing",
+ "ugs-interop",
 ]
 
 [[package]]
@@ -4263,6 +4264,10 @@ dependencies = [
  "tempfile",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "ugs-interop"
+version = "0.12.0"
 
 [[package]]
 name = "unicode-ident"

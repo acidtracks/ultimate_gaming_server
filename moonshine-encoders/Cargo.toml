@@ -10,6 +10,7 @@ pixelforge = { path = "../pixelforge", features = ["dmabuf"] }
 rusty_ffmpeg = { version = "0.17", features = ["link_system_ffmpeg", "ffmpeg8_1"] }
 serde = { version = "1.0.228", features = ["derive"] }
 tracing = "0.1.44"
+ugs-interop = { path = "../ugs-interop" }
 
 [build-dependencies]
 bindgen = "0.72"

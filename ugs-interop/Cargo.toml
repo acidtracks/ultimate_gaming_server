@@ -1,0 +1,6 @@
+[package]
+name = "ugs-interop"
+version.workspace = true
+edition = "2021"
+
+[dependencies]
