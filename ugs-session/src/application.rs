@@ -11,7 +11,7 @@ use zvariant::OwnedObjectPath;
 
 pub use ugs_apps::ApplicationConfig;
 
-use crate::session::manager::SessionShutdownReason;
+use crate::manager::SessionShutdownReason;
 
 const SYSTEMD_BUS: &str = "org.freedesktop.systemd1";
 const SYSTEMD_PATH: &str = "/org/freedesktop/systemd1";

@@ -1,0 +1,18 @@
+[package]
+name = "ugs-session"
+version.workspace = true
+edition = "2021"
+
+[dependencies]
+async-shutdown = "0.2.2"
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+tokio = { version = "1.52.3", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "tracing"] }
+tracing = "0.1.44"
+ugs-apps = { path = "../ugs-apps" }
+ugs-compositor = { path = "../ugs-compositor" }
+ugs-encoders = { path = "../ugs-encoders" }
+ugs-interop = { path = "../ugs-interop" }
+ugs-stream = { path = "../ugs-stream" }
+which = "8.0.3"
+zbus = { version = "5.16.0", default-features = false, features = ["tokio"] }
+zvariant = "5.12.0"

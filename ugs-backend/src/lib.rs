@@ -2,21 +2,8 @@
 #![allow(clippy::result_unit_err)]
 
 pub mod dbus;
-pub mod session;
 
-/// Reasons for initiating a global shutdown.
-///
-/// Used as the type parameter for `ShutdownManager<ShutdownReason>`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ShutdownReason {
-	/// Application quit signal (Ctrl+C or SIGTERM).
-	AppQuit = 1,
-	/// HTTP webserver is shutting down.
-	HttpShutdown = 2,
-	/// HTTPS webserver is shutting down.
-	HttpsShutdown = 3,
-	/// RTSP server is shutting down.
-	RtspShutdown = 4,
-	/// Session manager guard token (trigger_shutdown_token, not a shutdown trigger).
-	SessionManagerShutdown = 5,
-}
+/// Re-exported so existing `ugs_backend::ShutdownReason` call sites keep working unchanged —
+/// canonically defined in `ugs-interop` since `ugs-session` needs it too, without depending
+/// on `ugs-backend`.
+pub use ugs_interop::shutdown::ShutdownReason;

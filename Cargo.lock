@@ -4154,6 +4154,7 @@ dependencies = [
  "ugs-compositor",
  "ugs-encoders",
  "ugs-interop",
+ "ugs-session",
  "ugs-stream",
  "which 8.0.3",
  "zbus",
@@ -4231,6 +4232,7 @@ dependencies = [
  "tracing-subscriber",
  "ugs-apps",
  "ugs-backend",
+ "ugs-session",
  "ugs-stream",
  "url",
  "uuid",
@@ -4241,6 +4243,24 @@ dependencies = [
 [[package]]
 name = "ugs-interop"
 version = "0.12.0"
+
+[[package]]
+name = "ugs-session"
+version = "0.12.0"
+dependencies = [
+ "async-shutdown",
+ "futures-util",
+ "tokio",
+ "tracing",
+ "ugs-apps",
+ "ugs-compositor",
+ "ugs-encoders",
+ "ugs-interop",
+ "ugs-stream",
+ "which 8.0.3",
+ "zbus",
+ "zvariant",
+]
 
 [[package]]
 name = "ugs-stream"
@@ -4285,6 +4305,7 @@ dependencies = [
  "ugs-apps",
  "ugs-backend",
  "ugs-compositor",
+ "ugs-session",
  "ugs-stream",
 ]
 

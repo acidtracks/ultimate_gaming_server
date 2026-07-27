@@ -20,6 +20,7 @@ ugs-apps = { path = "../ugs-apps" }
 ugs-compositor = { path = "../ugs-compositor" }
 ugs-encoders = { path = "../ugs-encoders" }
 ugs-interop = { path = "../ugs-interop" }
+ugs-session = { path = "../ugs-session" }
 ugs-stream = { path = "../ugs-stream" }
 which = "8.0.3"
 zbus = { version = "5.16.0", default-features = false, features = ["tokio"] }

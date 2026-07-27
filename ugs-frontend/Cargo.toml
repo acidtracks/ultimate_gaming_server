@@ -22,6 +22,7 @@ image = "0.25.10"
 mdns-sd = "0.20.0"
 ugs-apps = { path = "../ugs-apps" }
 ugs-backend = { path = "../ugs-backend" }
+ugs-session = { path = "../ugs-session" }
 ugs-stream = { path = "../ugs-stream" }
 network-interface = "2.0.5"
 notify-rust = "4.17.0"

@@ -21,15 +21,15 @@ use ugs_encoders::{
 use ugs_interop::reconfigure::{ConfigDiff, ReconfigureOutcome};
 
 use ugs_compositor::{CompositorConfig, KeyboardConfig};
-use crate::session::manager::{SessionError, SessionManager};
-use crate::session::reconfigure::ReconfigurableConfig;
+use ugs_session::manager::{SessionError, SessionManager};
+use ugs_session::reconfigure::ReconfigurableConfig;
 use ugs_stream::audio::{
 	AudioChannels, AudioConfig, AudioStreamConfig, AudioStreamContext, OpusStreamConfig,
 };
 use ugs_stream::control::input::gamepad::{GamepadConfig, HomeButtonConfig};
 use ugs_stream::control::ControlStreamConfig;
 use ugs_stream::video::{VideoStreamConfig, VideoStreamContext};
-use crate::session::{SessionContext, SessionKeyData, SessionKeys};
+use ugs_session::{SessionContext, SessionKeyData, SessionKeys};
 
 pub const SERVICE_NAME: &str = "org.ugs.Backend";
 pub const OBJECT_PATH: &str = "/org/ugs/Backend";
@@ -517,7 +517,7 @@ impl From<ControlStreamConfigDto> for ControlStreamConfig {
 }
 
 /// A candidate config to diff against the currently-active one -- see
-/// `crate::session::reconfigure::ReconfigurableConfig`.
+/// `ugs_session::reconfigure::ReconfigurableConfig`.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, Type)]
 pub struct ReconfigurableConfigDto {
 	pub address: String,

@@ -9,14 +9,14 @@ use ugs_stream::audio::AudioStreamContext;
 use ugs_stream::control::ControlStreamConfig;
 use ugs_stream::video::VideoStreamConfig;
 use ugs_stream::video::VideoStreamContext;
-use crate::session::FrameStats;
-use crate::session::InitializedSession;
-use crate::session::SessionContext;
-use crate::session::SessionKeyData;
-use crate::session::SessionKeys;
-use crate::session::SessionKeysSender;
-use crate::session::SessionState;
-use crate::ShutdownReason;
+use crate::FrameStats;
+use crate::InitializedSession;
+use crate::SessionContext;
+use crate::SessionKeyData;
+use crate::SessionKeys;
+use crate::SessionKeysSender;
+use crate::SessionState;
+use ugs_interop::shutdown::ShutdownReason;
 
 const SESSION_SHUTDOWN_TIMEOUT_SECS: u64 = 10;
 
@@ -265,9 +265,9 @@ impl SessionManager {
 	}
 
 	/// Snapshot the currently-active config sections, for reconfiguration diffing.
-	pub async fn current_config(&self) -> crate::session::reconfigure::ReconfigurableConfig {
+	pub async fn current_config(&self) -> crate::reconfigure::ReconfigurableConfig {
 		let guard = self.inner.lock().await;
-		crate::session::reconfigure::ReconfigurableConfig {
+		crate::reconfigure::ReconfigurableConfig {
 			address: guard.address.clone(),
 			stream_timeout: guard.stream_timeout,
 			compositor: guard.compositor_config.clone(),
@@ -281,10 +281,10 @@ impl SessionManager {
 	/// anything -- the caller (over D-Bus, `ugs-frontend`) decides what to do with the result.
 	pub async fn diff_config(
 		&self,
-		candidate: &crate::session::reconfigure::ReconfigurableConfig,
+		candidate: &crate::reconfigure::ReconfigurableConfig,
 	) -> ugs_interop::reconfigure::ConfigDiff {
 		let current = self.current_config().await;
-		crate::session::reconfigure::diff(&current, candidate)
+		crate::reconfigure::diff(&current, candidate)
 	}
 
 	/// Initialize a new session with the provided context.
