@@ -36,8 +36,8 @@ use smithay::xwayland::{X11Surface, X11Wm, XwmHandler};
 use smithay::wayland::seat::WaylandFocus;
 use smithay::xwayland::XWaylandClientData;
 
-use crate::session::compositor::focus::{get_window_priority_key, KeyboardFocusTarget, WindowFlags, WindowMetadata};
-use crate::session::compositor::state::{ClientState, UgsCompositor};
+use crate::focus::{get_window_priority_key, KeyboardFocusTarget, WindowFlags, WindowMetadata};
+use crate::state::{ClientState, UgsCompositor};
 
 // ---------------------------------------------------------------------------
 // Process-tree app_id detection (mirrors gamescope's get_appid_from_pid)

@@ -27,8 +27,8 @@ use smithay::reexports::wayland_protocols::wp::color_representation::v1::server:
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::reexports::wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
-use crate::session::compositor::frame::{FrameColorSpace, HdrMetadata};
-use crate::session::compositor::state::UgsCompositor;
+use ugs_interop::frame::{FrameColorSpace, HdrMetadata};
+use crate::state::UgsCompositor;
 
 // ---------------------------------------------------------------------------
 // Data types

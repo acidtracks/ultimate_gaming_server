@@ -13,7 +13,7 @@ use smithay::wayland::pointer_constraints::{with_pointer_constraint, PointerCons
 
 use ugs_interop::input::CompositorInputEvent;
 
-use crate::session::compositor::state::UgsCompositor;
+use crate::state::UgsCompositor;
 
 /// Process an input event received from the Moonlight control stream.
 ///

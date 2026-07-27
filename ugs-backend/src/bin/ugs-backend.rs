@@ -15,10 +15,10 @@ use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::EnvFilter;
 
 use ugs_backend::dbus::{BackendService, OBJECT_PATH, SERVICE_NAME};
-use ugs_backend::session::compositor::CompositorConfig;
 use ugs_backend::session::manager::SessionManager;
 use ugs_backend::session::stream::StreamConfig;
 use ugs_backend::ShutdownReason;
+use ugs_compositor::CompositorConfig;
 
 #[derive(Parser, Debug)]
 #[clap(version)]

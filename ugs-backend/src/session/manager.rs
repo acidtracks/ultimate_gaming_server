@@ -3,7 +3,7 @@ use std::sync::Arc;
 use async_shutdown::ShutdownManager;
 use tokio::sync::{broadcast, watch, Mutex};
 
-use crate::session::compositor::CompositorConfig;
+use ugs_compositor::CompositorConfig;
 use crate::session::stream::audio::AudioStreamConfig;
 use crate::session::stream::audio::AudioStreamContext;
 use crate::session::stream::control::ControlStreamConfig;

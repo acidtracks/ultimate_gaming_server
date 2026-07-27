@@ -12,12 +12,12 @@
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::reexports::wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
-use crate::session::compositor::color_management::{Primaries, TransferFunction};
-use crate::session::compositor::protocols::gamescope_swapchain::GamescopeSwapchain;
-use crate::session::compositor::protocols::gamescope_swapchain_factory_v2::GamescopeSwapchainFactoryV2;
-use crate::session::compositor::protocols::ugs_swapchain::UgsSwapchain;
-use crate::session::compositor::protocols::ugs_swapchain_factory_v2::UgsSwapchainFactoryV2;
-use crate::session::compositor::state::UgsCompositor;
+use crate::color_management::{Primaries, TransferFunction};
+use crate::protocols::gamescope_swapchain::GamescopeSwapchain;
+use crate::protocols::gamescope_swapchain_factory_v2::GamescopeSwapchainFactoryV2;
+use crate::protocols::ugs_swapchain::UgsSwapchain;
+use crate::protocols::ugs_swapchain_factory_v2::UgsSwapchainFactoryV2;
+use crate::state::UgsCompositor;
 
 // ---------------------------------------------------------------------------
 // User data
@@ -185,7 +185,7 @@ impl Dispatch<GamescopeSwapchainFactoryV2, SwapchainFactoryData> for UgsComposit
 		_dhandle: &DisplayHandle,
 		data_init: &mut DataInit<'_, Self>,
 	) {
-		use crate::session::compositor::protocols::gamescope_swapchain_factory_v2::Request;
+		use crate::protocols::gamescope_swapchain_factory_v2::Request;
 		match request {
 			Request::CreateSwapchain { surface, callback } => {
 				tracing::debug!("gamescope_swapchain_factory_v2::create_swapchain");
@@ -313,7 +313,7 @@ impl Dispatch<UgsSwapchainFactoryV2, SwapchainFactoryData> for UgsCompositor {
 		_dhandle: &DisplayHandle,
 		data_init: &mut DataInit<'_, Self>,
 	) {
-		use crate::session::compositor::protocols::ugs_swapchain_factory_v2::Request;
+		use crate::protocols::ugs_swapchain_factory_v2::Request;
 		match request {
 			Request::CreateSwapchain { surface, callback } => {
 				tracing::debug!("ugs_swapchain_factory_v2::create_swapchain");

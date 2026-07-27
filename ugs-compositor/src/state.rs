@@ -50,8 +50,8 @@ use smithay::wayland::xwayland_shell::XWaylandShellState;
 use smithay::xwayland::X11Wm;
 
 use super::KeyboardConfig;
-use crate::session::compositor::cursor::{self, PointerElement, PointerRenderElement};
-use crate::session::compositor::frame::{ExportedFrame, ExportedPlane, FrameColorSpace, HdrMetadata};
+use crate::cursor::{self, PointerElement, PointerRenderElement};
+use ugs_interop::frame::{ExportedFrame, ExportedPlane, FrameColorSpace, HdrMetadata};
 
 /// Number of pre-allocated GBM buffers. Three allows the compositor to
 /// always have a free buffer: at most two frames are queued in the

@@ -21,7 +21,7 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{IsAlive, Serial};
 use smithay::wayland::seat::WaylandFocus;
 
-use crate::session::compositor::state::UgsCompositor;
+use crate::state::UgsCompositor;
 
 // ============================================================================
 // KeyboardFocusTarget — Smithay keyboard focus wrapper

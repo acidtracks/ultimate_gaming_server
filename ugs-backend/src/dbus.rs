@@ -20,7 +20,7 @@ use ugs_encoders::{
 };
 use ugs_interop::reconfigure::{ConfigDiff, ReconfigureOutcome};
 
-use crate::session::compositor::{CompositorConfig, KeyboardConfig};
+use ugs_compositor::{CompositorConfig, KeyboardConfig};
 use crate::session::manager::{SessionError, SessionManager};
 use crate::session::reconfigure::ReconfigurableConfig;
 use crate::session::stream::audio::{
@@ -590,7 +590,7 @@ impl BackendService {
 impl BackendService {
 	/// Whether the backend's GPU supports HDR-capable render formats.
 	async fn get_capabilities(&self) -> bool {
-		self.compositor_config.hdr && crate::session::compositor::probe_hdr_support(&self.compositor_config)
+		self.compositor_config.hdr && ugs_compositor::probe_hdr_support(&self.compositor_config)
 	}
 
 	async fn initialize_session(&self, context: SessionContextDto) -> Result<(), SessionError> {

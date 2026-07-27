@@ -4,13 +4,14 @@
 //! with an in-process Smithay compositor. Frames are rendered to GBM-backed
 //! DMA-BUFs and exported directly to the video encoder.
 
+#![allow(clippy::result_unit_err)]
+
 mod color_management;
 mod cursor;
 mod focus;
-pub(crate) mod frame;
 mod gamescope_swapchain;
 mod handlers;
-pub(crate) mod input;
+mod input;
 mod protocols;
 mod state;
 mod x11_focus;
@@ -28,11 +29,9 @@ use smithay::output::{Mode, Output, PhysicalProperties, Subpixel};
 use smithay::reexports::calloop::EventLoop;
 use smithay::utils::Transform;
 
-use crate::session::manager::SessionShutdownReason;
-use crate::session::SessionContext;
-
-use self::frame::ExportedFrame;
+use ugs_interop::frame::ExportedFrame;
 use ugs_interop::input::CompositorInputEvent;
+
 use self::state::UgsCompositor;
 
 /// Keyboard configuration for the compositor's XKB state.
@@ -81,7 +80,7 @@ impl Default for CompositorConfig {
 }
 
 /// Runtime context derived from the client's session request.
-pub(crate) struct CompositorContext {
+pub struct CompositorContext {
 	pub width: u32,
 	pub height: u32,
 	pub refresh_rate: u32,
@@ -89,7 +88,7 @@ pub(crate) struct CompositorContext {
 }
 
 /// Information sent from the compositor thread once XWayland is ready.
-pub(crate) struct CompositorReady {
+pub struct CompositorReady {
 	/// X11 display number (e.g. `:1` → `1`).
 	pub xdisplay: u32,
 	/// Wayland socket name for the session compositor.
@@ -99,16 +98,22 @@ pub(crate) struct CompositorReady {
 }
 
 /// Handles returned by `Compositor::new()` for wiring into streams.
-pub(crate) struct CompositorHandles {
+pub struct CompositorHandles {
 	pub frame_rx: std::sync::mpsc::Receiver<ExportedFrame>,
 	pub input_tx: calloop::channel::Sender<CompositorInputEvent>,
 }
 
 /// Unlaunched compositor — holds channel endpoints, can only be launched.
-pub(crate) struct Compositor {
+///
+/// Generic over `R`, the caller's shutdown-reason type: the compositor thread
+/// triggers shutdown with `compositor_stopped_reason` if it exits unexpectedly,
+/// but has no opinion on what that reason type actually is (that's an
+/// orchestration-level concern owned by whoever constructs a `Compositor`).
+pub struct Compositor<R: Send + Clone + 'static> {
 	config: CompositorConfig,
 	context: CompositorContext,
-	stop: ShutdownManager<SessionShutdownReason>,
+	stop: ShutdownManager<R>,
+	compositor_stopped_reason: R,
 	frame_tx: std::sync::mpsc::SyncSender<ExportedFrame>,
 	input_rx: calloop::channel::Channel<CompositorInputEvent>,
 	ready_tx: std::sync::mpsc::SyncSender<CompositorReady>,
@@ -116,26 +121,27 @@ pub(crate) struct Compositor {
 }
 
 /// Launched compositor — can be queried, cannot be launched again.
-pub(crate) struct LaunchedCompositor {
+pub struct LaunchedCompositor {
 	ready: CompositorReady,
 }
 
-impl From<&SessionContext> for CompositorContext {
-	fn from(ctx: &SessionContext) -> Self {
+impl CompositorContext {
+	pub fn new(width: u32, height: u32, refresh_rate: u32, hdr: bool) -> Self {
 		Self {
-			width: ctx.resolution.0,
-			height: ctx.resolution.1,
-			refresh_rate: ctx.refresh_rate,
-			hdr: ctx.hdr,
+			width,
+			height,
+			refresh_rate,
+			hdr,
 		}
 	}
 }
 
-impl Compositor {
+impl<R: Send + Clone + 'static> Compositor<R> {
 	pub fn new(
 		config: CompositorConfig,
 		context: CompositorContext,
-		stop: ShutdownManager<SessionShutdownReason>,
+		stop: ShutdownManager<R>,
+		compositor_stopped_reason: R,
 	) -> (Self, CompositorHandles) {
 		let (frame_tx, frame_rx) = std::sync::mpsc::sync_channel(2);
 		let (input_tx, input_rx) = calloop::channel::channel();
@@ -146,6 +152,7 @@ impl Compositor {
 				config,
 				context,
 				stop,
+				compositor_stopped_reason,
 				frame_tx,
 				input_rx,
 				ready_tx,
@@ -160,6 +167,7 @@ impl Compositor {
 			config,
 			context,
 			stop,
+			compositor_stopped_reason,
 			frame_tx,
 			input_rx,
 			ready_tx,
@@ -169,7 +177,8 @@ impl Compositor {
 		std::thread::Builder::new()
 			.name("compositor".to_string())
 			.spawn(move || {
-				if let Err(e) = run_compositor(config, context, frame_tx, input_rx, ready_tx, stop) {
+				if let Err(e) = run_compositor(config, context, frame_tx, input_rx, ready_tx, stop, compositor_stopped_reason)
+				{
 					tracing::error!("Compositor failed: {e}");
 				}
 			})
@@ -195,16 +204,17 @@ impl LaunchedCompositor {
 }
 
 /// Main compositor loop running on a dedicated thread.
-fn run_compositor(
+fn run_compositor<R: Send + Clone + 'static>(
 	config: CompositorConfig,
 	context: CompositorContext,
 	frame_tx: mpsc::SyncSender<ExportedFrame>,
 	input_rx: calloop::channel::Channel<CompositorInputEvent>,
 	ready_tx: mpsc::SyncSender<CompositorReady>,
-	stop: ShutdownManager<SessionShutdownReason>,
+	stop: ShutdownManager<R>,
+	compositor_stopped_reason: R,
 ) -> Result<(), String> {
 	// Trigger session shutdown if the compositor exits unexpectedly.
-	let _session_stop_token = stop.trigger_shutdown_token(SessionShutdownReason::CompositorStopped);
+	let _session_stop_token = stop.trigger_shutdown_token(compositor_stopped_reason);
 	let _delay_stop = stop.delay_shutdown_token();
 
 	// Open a render node (no DRM master required for headless operation).

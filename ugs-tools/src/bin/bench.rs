@@ -5,7 +5,6 @@ use clap::Parser;
 use tokio::signal;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 use ugs_apps::ApplicationConfig;
-use ugs_backend::session::compositor::CompositorConfig;
 use ugs_backend::session::manager::SessionManager;
 use ugs_backend::session::stream::audio::AudioChannels;
 use ugs_backend::session::stream::audio::AudioConfig;
@@ -23,6 +22,7 @@ use ugs_backend::session::SessionContext;
 use ugs_backend::session::SessionKeyData;
 use ugs_backend::session::SessionKeys;
 use ugs_backend::ShutdownReason;
+use ugs_compositor::CompositorConfig;
 
 #[derive(Parser, Debug)]
 #[command(name = "ugs-bench", about = "Benchmark Ultimate Gaming Server's encoding pipeline")]

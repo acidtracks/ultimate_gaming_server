@@ -6,7 +6,7 @@
 
 use ugs_interop::reconfigure::ConfigDiff;
 
-use crate::session::compositor::CompositorConfig;
+use ugs_compositor::CompositorConfig;
 use crate::session::stream::audio::AudioStreamConfig;
 use crate::session::stream::control::ControlStreamConfig;
 use crate::session::stream::video::VideoStreamConfig;

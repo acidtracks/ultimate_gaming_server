@@ -4145,7 +4145,6 @@ dependencies = [
  "aes 0.9.1",
  "aes-gcm",
  "async-shutdown",
- "bitflags 2.13.0",
  "byteorder",
  "bytes",
  "calloop",
@@ -4158,14 +4157,12 @@ dependencies = [
  "futures-util",
  "inout 0.2.2",
  "inputtino",
- "libc",
  "mio 1.2.1",
  "mio-timerfd",
  "opus",
  "pixelforge",
  "pulseaudio",
  "serde",
- "smithay",
  "strum_macros",
  "tokio",
  "tokio-enet",
@@ -4173,13 +4170,28 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "ugs-apps",
+ "ugs-compositor",
  "ugs-encoders",
  "ugs-interop",
- "wayland-scanner",
  "which 8.0.3",
- "xcursor",
  "zbus",
  "zvariant",
+]
+
+[[package]]
+name = "ugs-compositor"
+version = "0.12.0"
+dependencies = [
+ "async-shutdown",
+ "bitflags 2.13.0",
+ "calloop",
+ "libc",
+ "serde",
+ "smithay",
+ "tracing",
+ "ugs-interop",
+ "wayland-scanner",
+ "xcursor",
 ]
 
 [[package]]
@@ -4258,6 +4270,7 @@ dependencies = [
  "tracing-subscriber",
  "ugs-apps",
  "ugs-backend",
+ "ugs-compositor",
 ]
 
 [[package]]

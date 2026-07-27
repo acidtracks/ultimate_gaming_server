@@ -11,7 +11,7 @@ use std::sync::Arc;
 use async_shutdown::ShutdownManager;
 use tokio::sync::{broadcast, mpsc, watch, Notify};
 
-use crate::session::compositor::frame::{ExportedFrame, FrameColorSpace, HdrMetadata, HdrModeState};
+use ugs_interop::frame::{ExportedFrame, FrameColorSpace, HdrMetadata, HdrModeState};
 use crate::session::manager::SessionShutdownReason;
 use crate::session::SessionKeysReceiver;
 

@@ -1,0 +1,25 @@
+[package]
+name = "ugs-compositor"
+version.workspace = true
+edition = "2021"
+
+[dependencies]
+async-shutdown = "0.2.2"
+bitflags = "2.13.0"
+calloop = "0.14.4"
+libc = "0.2.186"
+serde = { version = "1.0.228", features = ["derive"] }
+smithay = { git = "https://github.com/hgaiser/smithay", branch = "master-moonshine", default-features = false, features = [
+    "backend_drm",
+    "backend_gbm",
+    "backend_egl",
+    "renderer_gl",
+    "wayland_frontend",
+    "desktop",
+    "xwayland",
+    "x11rb_event_source",
+] }
+tracing = "0.1.44"
+ugs-interop = { path = "../ugs-interop" }
+wayland-scanner = "0.31"
+xcursor = "0.3.10"

@@ -4,7 +4,9 @@ use async_shutdown::ShutdownManager;
 use manager::SessionShutdownReason;
 use tokio::sync::watch;
 
-use crate::session::compositor::CompositorConfig;
+use ugs_compositor::{Compositor, CompositorConfig, CompositorContext, LaunchedCompositor};
+use ugs_interop::frame::HdrModeState;
+
 use crate::session::stream::audio::AudioChannels;
 use crate::session::stream::audio::AudioStream;
 use crate::session::stream::audio::AudioStreamContext;
@@ -18,15 +20,11 @@ use crate::session::stream::video::VideoStreamHandle;
 use self::application::Application;
 use self::application::ApplicationConfig;
 use self::application::ApplicationContext;
-use self::compositor::frame::HdrModeState;
-use self::compositor::Compositor;
-use self::compositor::LaunchedCompositor;
 use self::stream::audio::AudioStreamConfig;
 use self::stream::control::ControlStreamConfig;
 use self::stream::video::VideoStreamConfig;
 
 pub mod application;
-pub mod compositor;
 pub mod manager;
 pub mod reconfigure;
 pub mod stream;
@@ -129,7 +127,7 @@ impl SessionState {
 /// Initialized session state — components created, compositor and app not yet started.
 pub(crate) struct InitializedSession {
 	context: SessionContext,
-	compositor: Compositor,
+	compositor: Compositor<SessionShutdownReason>,
 	audio_stream: AudioStream,
 	video_stream: VideoStream,
 	control_stream: ControlStream,
@@ -153,7 +151,14 @@ impl InitializedSession {
 		let (hdr_metadata_tx, hdr_metadata_rx) = watch::channel(HdrModeState::new(context.hdr));
 
 		// Create compositor, audio stream, video stream, and control stream.
-		let (compositor, handles) = Compositor::new(compositor_config, (&context).into(), stop.clone());
+		let compositor_context =
+			CompositorContext::new(context.resolution.0, context.resolution.1, context.refresh_rate, context.hdr);
+		let (compositor, handles) = Compositor::new(
+			compositor_config,
+			compositor_context,
+			stop.clone(),
+			SessionShutdownReason::CompositorStopped,
+		);
 		let audio = AudioStream::new(audio_config, address.clone(), stop.clone()).await?;
 		let video_stream = VideoStream::new(
 			video_config.clone(),

@@ -7,7 +7,7 @@ use tokio::{
 	sync::{broadcast, mpsc, watch, Notify},
 };
 
-use crate::session::compositor::frame::{ExportedFrame, HdrModeState};
+use ugs_interop::frame::{ExportedFrame, HdrModeState};
 use crate::session::manager::SessionShutdownReason;
 use crate::session::SessionKeysReceiver;
 
