@@ -4,12 +4,12 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 
 use crate::crypto::encrypt_cbc;
-use crate::session::manager::SessionShutdownReason;
-use crate::session::stream::RtpHeader;
-use crate::session::SessionKeysReceiver;
+use ugs_interop::shutdown::SessionShutdownReason;
+use crate::RtpHeader;
+use crate::SessionKeysReceiver;
 
-use crate::session::stream::audio::pulse_server::AudioFrame;
-use crate::session::stream::audio::OpusStreamConfig;
+use crate::audio::pulse_server::AudioFrame;
+use crate::audio::OpusStreamConfig;
 
 const NR_DATA_SHARDS: usize = 4;
 const NR_PARITY_SHARDS: usize = 2;

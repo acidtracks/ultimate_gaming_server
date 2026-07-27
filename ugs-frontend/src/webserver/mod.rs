@@ -27,10 +27,9 @@ use crate::backend_client::BackendProxy;
 use crate::{clients::ClientManager, tls::TlsAcceptor};
 
 use ugs_backend::dbus::{SessionContextDto, SessionKeyDataDto};
-use ugs_backend::session::{
-	application::ApplicationConfig, stream::audio::AudioChannels, APP_LAUNCH_HTTP_TIMEOUT_SECS,
-};
+use ugs_backend::session::{application::ApplicationConfig, APP_LAUNCH_HTTP_TIMEOUT_SECS};
 use ugs_backend::ShutdownReason;
+use ugs_stream::audio::AudioChannels;
 
 use self::pairing::handle_pair_request;
 

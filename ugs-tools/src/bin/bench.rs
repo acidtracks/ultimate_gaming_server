@@ -6,23 +6,23 @@ use tokio::signal;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 use ugs_apps::ApplicationConfig;
 use ugs_backend::session::manager::SessionManager;
-use ugs_backend::session::stream::audio::AudioChannels;
-use ugs_backend::session::stream::audio::AudioConfig;
-use ugs_backend::session::stream::audio::AudioStreamConfig;
-use ugs_backend::session::stream::audio::AudioStreamContext;
-use ugs_backend::session::stream::control::ControlStreamConfig;
-use ugs_backend::session::stream::video::FrameStats;
-use ugs_backend::session::stream::video::VideoChromaSampling;
-use ugs_backend::session::stream::video::VideoDynamicRange;
-use ugs_backend::session::stream::video::VideoEncoderBackend;
-use ugs_backend::session::stream::video::VideoFormat;
-use ugs_backend::session::stream::video::VideoStreamConfig;
-use ugs_backend::session::stream::video::VideoStreamContext;
 use ugs_backend::session::SessionContext;
 use ugs_backend::session::SessionKeyData;
 use ugs_backend::session::SessionKeys;
 use ugs_backend::ShutdownReason;
 use ugs_compositor::CompositorConfig;
+use ugs_stream::audio::AudioChannels;
+use ugs_stream::audio::AudioConfig;
+use ugs_stream::audio::AudioStreamConfig;
+use ugs_stream::audio::AudioStreamContext;
+use ugs_stream::control::ControlStreamConfig;
+use ugs_stream::video::FrameStats;
+use ugs_stream::video::VideoChromaSampling;
+use ugs_stream::video::VideoDynamicRange;
+use ugs_stream::video::VideoEncoderBackend;
+use ugs_stream::video::VideoFormat;
+use ugs_stream::video::VideoStreamConfig;
+use ugs_stream::video::VideoStreamContext;
 
 #[derive(Parser, Debug)]
 #[command(name = "ugs-bench", about = "Benchmark Ultimate Gaming Server's encoding pipeline")]

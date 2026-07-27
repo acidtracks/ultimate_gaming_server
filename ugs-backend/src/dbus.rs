@@ -23,12 +23,12 @@ use ugs_interop::reconfigure::{ConfigDiff, ReconfigureOutcome};
 use ugs_compositor::{CompositorConfig, KeyboardConfig};
 use crate::session::manager::{SessionError, SessionManager};
 use crate::session::reconfigure::ReconfigurableConfig;
-use crate::session::stream::audio::{
+use ugs_stream::audio::{
 	AudioChannels, AudioConfig, AudioStreamConfig, AudioStreamContext, OpusStreamConfig,
 };
-use crate::session::stream::control::input::gamepad::{GamepadConfig, HomeButtonConfig};
-use crate::session::stream::control::ControlStreamConfig;
-use crate::session::stream::video::{VideoStreamConfig, VideoStreamContext};
+use ugs_stream::control::input::gamepad::{GamepadConfig, HomeButtonConfig};
+use ugs_stream::control::ControlStreamConfig;
+use ugs_stream::video::{VideoStreamConfig, VideoStreamContext};
 use crate::session::{SessionContext, SessionKeyData, SessionKeys};
 
 pub const SERVICE_NAME: &str = "org.ugs.Backend";

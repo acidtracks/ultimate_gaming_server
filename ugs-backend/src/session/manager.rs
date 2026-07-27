@@ -4,11 +4,11 @@ use async_shutdown::ShutdownManager;
 use tokio::sync::{broadcast, watch, Mutex};
 
 use ugs_compositor::CompositorConfig;
-use crate::session::stream::audio::AudioStreamConfig;
-use crate::session::stream::audio::AudioStreamContext;
-use crate::session::stream::control::ControlStreamConfig;
-use crate::session::stream::video::VideoStreamConfig;
-use crate::session::stream::video::VideoStreamContext;
+use ugs_stream::audio::AudioStreamConfig;
+use ugs_stream::audio::AudioStreamContext;
+use ugs_stream::control::ControlStreamConfig;
+use ugs_stream::video::VideoStreamConfig;
+use ugs_stream::video::VideoStreamContext;
 use crate::session::FrameStats;
 use crate::session::InitializedSession;
 use crate::session::SessionContext;
@@ -56,31 +56,10 @@ pub enum SessionError {
 	ZBus(zbus::Error),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SessionShutdownReason {
-	/// Session manager is shutting down.
-	ManagerShutdown,
-	/// The session was stopped by the user.
-	UserStopped,
-	/// The launched application exited.
-	ApplicationStopped,
-	/// Video packet handler stopped unexpectedly.
-	VideoPacketHandlerStopped,
-	/// Video encoder stopped unexpectedly.
-	VideoEncoderStopped,
-	/// Audio packet handler stopped unexpectedly.
-	AudioPacketHandlerStopped,
-	/// PulseAudio server stopped unexpectedly.
-	PulseServerStopped,
-	/// Audio encoder stopped unexpectedly.
-	AudioEncoderStopped,
-	/// Control stream stopped unexpectedly.
-	ControlStreamStopped,
-	/// Input handler stopped unexpectedly.
-	InputHandlerStopped,
-	/// Compositor stopped unexpectedly.
-	CompositorStopped,
-}
+/// Re-exported so existing `session::manager::SessionShutdownReason` call sites keep working
+/// unchanged — canonically defined in `ugs-interop` since `ugs-compositor` and `ugs-stream`
+/// both need this vocabulary too, without depending on `ugs-backend`.
+pub use ugs_interop::shutdown::SessionShutdownReason;
 
 struct SessionManagerInner {
 	/// Configuration for the compositor.

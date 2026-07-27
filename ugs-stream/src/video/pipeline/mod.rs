@@ -12,12 +12,12 @@ use async_shutdown::ShutdownManager;
 use tokio::sync::{broadcast, mpsc, watch, Notify};
 
 use ugs_interop::frame::{ExportedFrame, FrameColorSpace, HdrMetadata, HdrModeState};
-use crate::session::manager::SessionShutdownReason;
-use crate::session::SessionKeysReceiver;
+use ugs_interop::shutdown::SessionShutdownReason;
+use crate::SessionKeysReceiver;
 
-use crate::session::stream::video::packetizer::Packetizer;
-use crate::session::stream::video::shard_batch::ShardBatch;
-use crate::session::stream::video::{FrameStats, VideoStreamConfig, VideoStreamContext};
+use crate::video::packetizer::Packetizer;
+use crate::video::shard_batch::ShardBatch;
+use crate::video::{FrameStats, VideoStreamConfig, VideoStreamContext};
 
 use ugs_encoders::convert::{AnyFrameConverter, ConvertError};
 use ugs_encoders::encode::{

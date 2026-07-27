@@ -12,12 +12,12 @@ use self::{feedback::FeedbackCommand, input::InputHandler};
 use ugs_interop::frame::{HdrMetadata, HdrModeState};
 use ugs_interop::input::CompositorInputEvent;
 
+use ugs_interop::shutdown::SessionShutdownReason;
+
+use crate::audio::AudioStartHandle;
 use crate::crypto::{decrypt, encrypt};
-use crate::session::manager::SessionShutdownReason;
-use crate::session::stream::audio::AudioStartHandle;
-use crate::session::stream::video::VideoStreamHandle;
-use crate::session::SessionContext;
-use crate::session::SessionKeysReceiver;
+use crate::video::VideoStreamHandle;
+use crate::SessionKeysReceiver;
 
 mod feedback;
 pub mod input;
@@ -234,27 +234,27 @@ fn encode_control(key: &[u8], sequence_number: u32, payload: &[u8]) -> Result<Ve
 
 /// Context passed to the control stream from Session.
 #[derive(Clone)]
-pub(crate) struct ControlStreamContext {
+pub struct ControlStreamContext {
 	pub keys_rx: SessionKeysReceiver,
 	pub hdr: bool,
 }
 
 impl ControlStreamContext {
-	/// Create a `ControlStreamContext` from a session context and the *effective*
-	/// HDR flag reported by the compositor after launch.
+	/// Create a `ControlStreamContext` from the session's current keys receiver and the
+	/// *effective* HDR flag reported by the compositor after launch.
 	///
-	/// `hdr_effective` may differ from `ctx.hdr` when the client requested HDR but
-	/// the GPU does not support an HDR-capable DMA-BUF format (compositor falls back
-	/// to SDR and reports `hdr = false` in `CompositorReady`).
-	pub fn new(ctx: &SessionContext, hdr_effective: bool) -> Self {
+	/// `hdr_effective` may differ from the session's originally requested HDR flag when the
+	/// client requested HDR but the GPU does not support an HDR-capable DMA-BUF format
+	/// (compositor falls back to SDR and reports `hdr = false` in `CompositorReady`).
+	pub fn new(keys_rx: SessionKeysReceiver, hdr_effective: bool) -> Self {
 		Self {
-			keys_rx: ctx.keys.clone_rx().expect("session keys not initialized"),
+			keys_rx,
 			hdr: hdr_effective,
 		}
 	}
 }
 
-pub(crate) struct ControlStream {
+pub struct ControlStream {
 	stop: ShutdownManager<SessionShutdownReason>,
 	input_handler: InputHandler,
 	host: Host,

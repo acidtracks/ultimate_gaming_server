@@ -4,5 +4,7 @@
 
 pub mod frame;
 pub mod input;
+pub mod keys;
 pub mod packet;
 pub mod reconfigure;
+pub mod shutdown;

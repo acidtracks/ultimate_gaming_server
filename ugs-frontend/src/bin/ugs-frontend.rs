@@ -18,7 +18,7 @@ use tracing_subscriber::EnvFilter;
 use ugs_apps::ApplicationConfig;
 use ugs_apps::ApplicationScannerConfig;
 
-use ugs_backend::session::stream::StreamConfig;
+use ugs_stream::StreamConfig;
 use ugs_backend::ShutdownReason;
 use ugs_frontend::backend_client;
 use ugs_frontend::clients::ClientManager;

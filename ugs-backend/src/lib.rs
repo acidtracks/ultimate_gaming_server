@@ -1,7 +1,6 @@
 // TODO: Remove this when a proper error type is implemented for all functions that return `Result<(), ()>`.
 #![allow(clippy::result_unit_err)]
 
-mod crypto;
 pub mod dbus;
 pub mod session;
 

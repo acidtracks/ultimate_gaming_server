@@ -1,13 +1,19 @@
+#![allow(clippy::result_unit_err)]
+
 use serde::Deserialize;
 use serde::Serialize;
 
-use crate::session::stream::audio::AudioStreamConfig;
-use crate::session::stream::control::ControlStreamConfig;
-use crate::session::stream::video::VideoStreamConfig;
+use crate::audio::AudioStreamConfig;
+use crate::control::ControlStreamConfig;
+use crate::video::VideoStreamConfig;
 
 pub mod audio;
 pub mod control;
+mod crypto;
 pub mod video;
+
+/// Receiver side of the session's current encryption keys, refreshed on session resume.
+pub type SessionKeysReceiver = tokio::sync::watch::Receiver<ugs_interop::keys::SessionKeyData>;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]

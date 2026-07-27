@@ -11,7 +11,7 @@ use self::gamepad::Gamepad;
 use self::gamepad::GamepadConfig;
 use self::remap::{HoldToHome, HoldTransition};
 use ugs_interop::input::CompositorInputEvent;
-use crate::session::manager::SessionShutdownReason;
+use ugs_interop::shutdown::SessionShutdownReason;
 
 use self::{
 	gamepad::{GamepadBattery, GamepadInfo, GamepadMotion, GamepadTouch, GamepadUpdate},
@@ -19,7 +19,7 @@ use self::{
 	mouse::{MouseButton, MouseMoveAbsolute, MouseMoveRelative, MouseScrollHorizontal, MouseScrollVertical},
 };
 
-use crate::session::stream::control::FeedbackCommand;
+use crate::control::FeedbackCommand;
 
 pub mod gamepad;
 mod keyboard;
@@ -325,7 +325,7 @@ impl GamepadSlot {
 
 	fn send_rumble(&self, low_frequency: u16, high_frequency: u16) {
 		let _ = self.feedback_tx.try_send(FeedbackCommand::Rumble(
-			crate::session::stream::control::feedback::RumbleCommand {
+			crate::control::feedback::RumbleCommand {
 				id: self.index as u16,
 				low_frequency,
 				high_frequency,

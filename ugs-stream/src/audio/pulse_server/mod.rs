@@ -14,7 +14,7 @@ use pulseaudio::protocol::{self as pulse};
 
 use dyn_buffer::DynPlaybackBuffer;
 
-use crate::session::manager::SessionShutdownReason;
+use ugs_interop::shutdown::SessionShutdownReason;
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
 

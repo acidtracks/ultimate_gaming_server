@@ -8,8 +8,8 @@ use tokio::{
 };
 
 use ugs_interop::frame::{ExportedFrame, HdrModeState};
-use crate::session::manager::SessionShutdownReason;
-use crate::session::SessionKeysReceiver;
+use ugs_interop::shutdown::SessionShutdownReason;
+use crate::SessionKeysReceiver;
 
 mod packetizer;
 mod pipeline;
@@ -144,7 +144,7 @@ pub struct VideoStreamContext {
 /// The pipeline and packet handler are spawned immediately but block on a `Notify`
 /// until `trigger()` is called on `StartB`.
 #[derive(Clone)]
-pub(crate) struct VideoStreamHandle {
+pub struct VideoStreamHandle {
 	notify: Arc<Notify>,
 	idr_tx: broadcast::Sender<()>,
 	reset_tx: broadcast::Sender<()>,
@@ -178,7 +178,7 @@ impl VideoStreamHandle {
 	}
 }
 
-pub(crate) struct VideoStream {
+pub struct VideoStream {
 	socket: UdpSocket,
 	frame_rx: std::sync::mpsc::Receiver<ExportedFrame>,
 	hdr_metadata_tx: watch::Sender<HdrModeState>,

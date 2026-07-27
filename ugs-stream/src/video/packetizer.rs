@@ -6,9 +6,9 @@ use fec_rs::ReedSolomon;
 use std::collections::{hash_map::Entry, HashMap};
 use std::time::Instant;
 
-use crate::session::SessionKeysReceiver;
+use crate::SessionKeysReceiver;
 
-use crate::session::stream::video::shard_batch::{ShardBatch, ShardBuf};
+use crate::video::shard_batch::{ShardBatch, ShardBuf};
 
 /// Maximum allowed number of shards in the encoder (data + parity).
 pub(crate) const MAX_SHARDS: usize = 255;

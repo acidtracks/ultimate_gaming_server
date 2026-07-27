@@ -16,7 +16,7 @@ use tracing_subscriber::EnvFilter;
 
 use ugs_backend::dbus::{BackendService, OBJECT_PATH, SERVICE_NAME};
 use ugs_backend::session::manager::SessionManager;
-use ugs_backend::session::stream::StreamConfig;
+use ugs_stream::StreamConfig;
 use ugs_backend::ShutdownReason;
 use ugs_compositor::CompositorConfig;
 

@@ -3,8 +3,8 @@ use std::time;
 
 use pulseaudio::protocol::{self as pulse, ClientInfoList};
 
-use crate::session::stream::audio::pulse_server::dyn_buffer::DynPlaybackBuffer;
-use crate::session::stream::audio::pulse_server::{
+use crate::audio::pulse_server::dyn_buffer::DynPlaybackBuffer;
+use crate::audio::pulse_server::{
 	pop_missing, Client, Error, PlaybackStream, ServerState, StreamState, SINK_NAME,
 };
 

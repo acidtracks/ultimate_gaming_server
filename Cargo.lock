@@ -4142,30 +4142,11 @@ dependencies = [
 name = "ugs-backend"
 version = "0.12.0"
 dependencies = [
- "aes 0.9.1",
- "aes-gcm",
  "async-shutdown",
- "byteorder",
- "bytes",
- "calloop",
- "cbc",
  "clap",
- "crossbeam-channel",
- "dasp",
- "dirs",
- "fec-rs",
  "futures-util",
- "inout 0.2.2",
- "inputtino",
- "mio 1.2.1",
- "mio-timerfd",
- "opus",
- "pixelforge",
- "pulseaudio",
  "serde",
- "strum_macros",
  "tokio",
- "tokio-enet",
  "toml",
  "tracing",
  "tracing-subscriber",
@@ -4173,6 +4154,7 @@ dependencies = [
  "ugs-compositor",
  "ugs-encoders",
  "ugs-interop",
+ "ugs-stream",
  "which 8.0.3",
  "zbus",
  "zvariant",
@@ -4249,6 +4231,7 @@ dependencies = [
  "tracing-subscriber",
  "ugs-apps",
  "ugs-backend",
+ "ugs-stream",
  "url",
  "uuid",
  "x509-parser",
@@ -4258,6 +4241,37 @@ dependencies = [
 [[package]]
 name = "ugs-interop"
 version = "0.12.0"
+
+[[package]]
+name = "ugs-stream"
+version = "0.12.0"
+dependencies = [
+ "aes 0.9.1",
+ "aes-gcm",
+ "async-shutdown",
+ "byteorder",
+ "bytes",
+ "calloop",
+ "cbc",
+ "crossbeam-channel",
+ "dasp",
+ "dirs",
+ "fec-rs",
+ "inout 0.2.2",
+ "inputtino",
+ "mio 1.2.1",
+ "mio-timerfd",
+ "opus",
+ "pixelforge",
+ "pulseaudio",
+ "serde",
+ "strum_macros",
+ "tokio",
+ "tokio-enet",
+ "tracing",
+ "ugs-encoders",
+ "ugs-interop",
+]
 
 [[package]]
 name = "ugs-tools"
@@ -4271,6 +4285,7 @@ dependencies = [
  "ugs-apps",
  "ugs-backend",
  "ugs-compositor",
+ "ugs-stream",
 ]
 
 [[package]]

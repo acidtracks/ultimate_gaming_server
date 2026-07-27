@@ -7,9 +7,9 @@
 use ugs_interop::reconfigure::ConfigDiff;
 
 use ugs_compositor::CompositorConfig;
-use crate::session::stream::audio::AudioStreamConfig;
-use crate::session::stream::control::ControlStreamConfig;
-use crate::session::stream::video::VideoStreamConfig;
+use ugs_stream::audio::AudioStreamConfig;
+use ugs_stream::control::ControlStreamConfig;
+use ugs_stream::video::VideoStreamConfig;
 
 /// The full set of config sections a `SessionManager` holds, snapshotted for comparison.
 #[derive(Clone, Debug, PartialEq)]

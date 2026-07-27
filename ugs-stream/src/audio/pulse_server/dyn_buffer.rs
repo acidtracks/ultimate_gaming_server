@@ -1,6 +1,6 @@
 use pulseaudio::protocol as pulse;
 
-use crate::session::stream::audio::buffer::PlaybackBuffer;
+use crate::audio::buffer::PlaybackBuffer;
 
 /// Dynamic wrapper over `PlaybackBuffer<F>` for different output channel counts.
 pub(super) enum DynPlaybackBuffer {

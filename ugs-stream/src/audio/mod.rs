@@ -9,8 +9,8 @@ use tokio::net::UdpSocket;
 use tokio::sync::mpsc;
 use tokio::sync::Notify;
 
-use crate::session::manager::SessionShutdownReason;
-use crate::session::SessionKeysReceiver;
+use ugs_interop::shutdown::SessionShutdownReason;
+use crate::SessionKeysReceiver;
 
 use self::encoder::AudioEncoder;
 use self::pulse_server::{PulseServer, CAPTURE_SAMPLE_RATE};
@@ -178,7 +178,7 @@ pub struct AudioStreamContext {
 /// The encoder and packet handler are spawned immediately but block on a `Notify`
 /// until `trigger()` is called. PulseServer starts immediately (it just mixes audio,
 /// no network impact).
-pub(crate) struct AudioStartHandle {
+pub struct AudioStartHandle {
 	notify: Arc<Notify>,
 }
 
@@ -194,7 +194,7 @@ impl AudioStartHandle {
 	}
 }
 
-pub(crate) struct AudioStream {
+pub struct AudioStream {
 	pulse_socket: UnixListener,
 	pub pulse_socket_path: PathBuf,
 	udp_socket: tokio::net::UdpSocket,

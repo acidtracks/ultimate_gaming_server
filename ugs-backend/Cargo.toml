@@ -8,37 +8,19 @@ name = "ugs-backend"
 path = "src/bin/ugs-backend.rs"
 
 [dependencies]
-aes = "0.9.1"
-aes-gcm = "0.10.3"
 async-shutdown = "0.2.2"
-byteorder = "1.5.0"
-bytes = "1.11.1"
-calloop = "0.14.4"
-cbc = "0.2.1"
 clap = { version = "4.6.1", features = ["derive"] }
-crossbeam-channel = "0.5.15"
-dasp = { version = "0.11.0", features = ["signal", "interpolate", "interpolate-sinc", "ring_buffer"] }
-dirs = "6.0.0"
-fec-rs = { version = "0.1.0", features = ["parallel"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
-inputtino = { version = "0.1.0", git = "https://github.com/games-on-whales/inputtino" }
-inout = "0.2.2"
-mio = { version = "1.2.1", features = ["net", "os-ext", "os-poll"] }
-mio-timerfd = "0.2.0"
+serde = { version = "1.0.228", features = ["derive"] }
+tokio = { version = "1.52.3", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "tracing"] }
+toml = "1.1.2"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 ugs-apps = { path = "../ugs-apps" }
 ugs-compositor = { path = "../ugs-compositor" }
 ugs-encoders = { path = "../ugs-encoders" }
 ugs-interop = { path = "../ugs-interop" }
-opus = "0.3.1"
-pixelforge = { path = "../pixelforge", features = ["dmabuf"] }
-pulseaudio = "0.3.1"
-serde = { version = "1.0.228", features = ["derive"] }
-strum_macros = "0.28.0"
-tokio = { version = "1.52.3", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "tracing"] }
-tokio-enet = "0.1.0"
-toml = "1.1.2"
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+ugs-stream = { path = "../ugs-stream" }
 which = "8.0.3"
 zbus = { version = "5.16.0", default-features = false, features = ["tokio"] }
 zvariant = "5.12.0"

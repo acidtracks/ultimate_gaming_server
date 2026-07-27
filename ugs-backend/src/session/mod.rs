@@ -7,40 +7,35 @@ use tokio::sync::watch;
 use ugs_compositor::{Compositor, CompositorConfig, CompositorContext, LaunchedCompositor};
 use ugs_interop::frame::HdrModeState;
 
-use crate::session::stream::audio::AudioChannels;
-use crate::session::stream::audio::AudioStream;
-use crate::session::stream::audio::AudioStreamContext;
-use crate::session::stream::control::ControlStream;
-use crate::session::stream::control::ControlStreamContext;
-use crate::session::stream::video::FrameStats;
-use crate::session::stream::video::VideoStream;
-use crate::session::stream::video::VideoStreamContext;
-use crate::session::stream::video::VideoStreamHandle;
+use ugs_stream::audio::AudioChannels;
+use ugs_stream::audio::AudioStream;
+use ugs_stream::audio::AudioStreamContext;
+use ugs_stream::control::ControlStream;
+use ugs_stream::control::ControlStreamContext;
+use ugs_stream::video::FrameStats;
+use ugs_stream::video::VideoStream;
+use ugs_stream::video::VideoStreamContext;
+use ugs_stream::video::VideoStreamHandle;
+
+use ugs_stream::audio::AudioStreamConfig;
+use ugs_stream::control::ControlStreamConfig;
+use ugs_stream::video::VideoStreamConfig;
 
 use self::application::Application;
 use self::application::ApplicationConfig;
 use self::application::ApplicationContext;
-use self::stream::audio::AudioStreamConfig;
-use self::stream::control::ControlStreamConfig;
-use self::stream::video::VideoStreamConfig;
 
 pub mod application;
 pub mod manager;
 pub mod reconfigure;
-pub mod stream;
 
 /// Timeout in seconds for the HTTP launch endpoint to wait for the session to launch.
 pub const APP_LAUNCH_HTTP_TIMEOUT_SECS: u64 = 60;
 
-/// Raw session encryption key data.
-#[derive(Clone, Debug)]
-pub struct SessionKeyData {
-	/// AES GCM key used for encoding video / audio / control messages.
-	pub remote_input_key: Vec<u8>,
-
-	/// AES GCM initialization vector for video / audio / control messages.
-	pub remote_input_key_id: i64,
-}
+/// Re-exported so existing `session::SessionKeyData` call sites keep working unchanged —
+/// canonically defined in `ugs-interop` since `ugs-stream` needs it too, without depending
+/// on `ugs-backend`.
+pub use ugs_interop::keys::SessionKeyData;
 
 pub(crate) type SessionKeysReceiver = watch::Receiver<SessionKeyData>;
 pub(crate) type SessionKeysSender = watch::Sender<SessionKeyData>;
@@ -127,7 +122,7 @@ impl SessionState {
 /// Initialized session state — components created, compositor and app not yet started.
 pub(crate) struct InitializedSession {
 	context: SessionContext,
-	compositor: Compositor<SessionShutdownReason>,
+	compositor: Compositor,
 	audio_stream: AudioStream,
 	video_stream: VideoStream,
 	control_stream: ControlStream,
@@ -153,12 +148,7 @@ impl InitializedSession {
 		// Create compositor, audio stream, video stream, and control stream.
 		let compositor_context =
 			CompositorContext::new(context.resolution.0, context.resolution.1, context.refresh_rate, context.hdr);
-		let (compositor, handles) = Compositor::new(
-			compositor_config,
-			compositor_context,
-			stop.clone(),
-			SessionShutdownReason::CompositorStopped,
-		);
+		let (compositor, handles) = Compositor::new(compositor_config, compositor_context, stop.clone());
 		let audio = AudioStream::new(audio_config, address.clone(), stop.clone()).await?;
 		let video_stream = VideoStream::new(
 			video_config.clone(),
@@ -289,7 +279,10 @@ impl LaunchedSession {
 		let video_handle_for_resume = video_handle.clone();
 
 		// Start control stream — receives both handles.
-		let control_ctx = ControlStreamContext::new(&context, hdr_effective);
+		let control_ctx = ControlStreamContext::new(
+			context.keys.clone_rx().expect("session keys not initialized"),
+			hdr_effective,
+		);
 		control_stream.start(
 			stream_timeout,
 			control_ctx,

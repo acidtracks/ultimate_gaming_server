@@ -1,4 +1,4 @@
-use crate::session::stream::control::ControlMessageType;
+use crate::control::ControlMessageType;
 
 #[derive(Debug)]
 pub(crate) enum FeedbackCommand {

@@ -11,18 +11,18 @@ use tokio::net::TcpListener;
 use tokio::net::TcpStream;
 
 use crate::backend_client::BackendProxy;
-use ugs_backend::session::stream::audio::AudioChannels;
-use ugs_backend::session::stream::audio::AudioConfig;
-use ugs_backend::session::stream::audio::AudioStreamConfig;
-use ugs_backend::session::stream::audio::AudioStreamContext;
-use ugs_backend::session::stream::audio::ALL_AUDIO_CONFIGS;
-use ugs_backend::session::stream::control::ControlStreamConfig;
-use ugs_backend::session::stream::video::VideoChromaSampling;
-use ugs_backend::session::stream::video::VideoDynamicRange;
-use ugs_backend::session::stream::video::VideoFormat;
-use ugs_backend::session::stream::video::VideoStreamConfig;
-use ugs_backend::session::stream::video::VideoStreamContext;
 use ugs_backend::ShutdownReason;
+use ugs_stream::audio::AudioChannels;
+use ugs_stream::audio::AudioConfig;
+use ugs_stream::audio::AudioStreamConfig;
+use ugs_stream::audio::AudioStreamContext;
+use ugs_stream::audio::ALL_AUDIO_CONFIGS;
+use ugs_stream::control::ControlStreamConfig;
+use ugs_stream::video::VideoChromaSampling;
+use ugs_stream::video::VideoDynamicRange;
+use ugs_stream::video::VideoFormat;
+use ugs_stream::video::VideoStreamConfig;
+use ugs_stream::video::VideoStreamContext;
 
 #[repr(u8)]
 enum ServerCapabilities {

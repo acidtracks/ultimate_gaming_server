@@ -1,5 +1,5 @@
 [workspace]
-members = ["ugs-apps", "ugs-backend", "ugs-compositor", "ugs-encoders", "ugs-frontend", "ugs-interop", "ugs-tools", "ugs-wsi"]
+members = ["ugs-apps", "ugs-backend", "ugs-compositor", "ugs-encoders", "ugs-frontend", "ugs-interop", "ugs-stream", "ugs-tools", "ugs-wsi"]
 resolver = "2"
 
 [workspace.package]
