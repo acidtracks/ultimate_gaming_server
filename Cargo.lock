@@ -2482,49 +2482,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "moonshine-backend"
-version = "0.12.0"
-dependencies = [
- "aes 0.9.1",
- "aes-gcm",
- "async-shutdown",
- "bitflags 2.13.0",
- "byteorder",
- "bytes",
- "calloop",
- "cbc",
- "clap",
- "crossbeam-channel",
- "dasp",
- "dirs",
- "fec-rs",
- "futures-util",
- "inout 0.2.2",
- "inputtino",
- "libc",
- "mio 1.2.1",
- "mio-timerfd",
- "opus",
- "pixelforge",
- "pulseaudio",
- "serde",
- "smithay",
- "strum_macros",
- "tokio",
- "tokio-enet",
- "toml",
- "tracing",
- "tracing-subscriber",
- "ugs-apps",
- "ugs-encoders",
- "wayland-scanner",
- "which 8.0.3",
- "xcursor",
- "zbus",
- "zvariant",
-]
-
-[[package]]
 name = "moonshine-frontend"
 version = "0.12.0"
 dependencies = [
@@ -2540,7 +2497,6 @@ dependencies = [
  "hyper-util",
  "image",
  "mdns-sd",
- "moonshine-backend",
  "network-interface",
  "notify-rust",
  "open",
@@ -2561,6 +2517,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "ugs-apps",
+ "ugs-backend",
  "url",
  "uuid",
  "x509-parser",
@@ -2573,11 +2530,11 @@ version = "0.12.0"
 dependencies = [
  "async-shutdown",
  "clap",
- "moonshine-backend",
  "tokio",
  "tracing",
  "tracing-subscriber",
  "ugs-apps",
+ "ugs-backend",
 ]
 
 [[package]]
@@ -4235,6 +4192,49 @@ dependencies = [
  "tempfile",
  "tracing",
  "walkdir",
+]
+
+[[package]]
+name = "ugs-backend"
+version = "0.12.0"
+dependencies = [
+ "aes 0.9.1",
+ "aes-gcm",
+ "async-shutdown",
+ "bitflags 2.13.0",
+ "byteorder",
+ "bytes",
+ "calloop",
+ "cbc",
+ "clap",
+ "crossbeam-channel",
+ "dasp",
+ "dirs",
+ "fec-rs",
+ "futures-util",
+ "inout 0.2.2",
+ "inputtino",
+ "libc",
+ "mio 1.2.1",
+ "mio-timerfd",
+ "opus",
+ "pixelforge",
+ "pulseaudio",
+ "serde",
+ "smithay",
+ "strum_macros",
+ "tokio",
+ "tokio-enet",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "ugs-apps",
+ "ugs-encoders",
+ "wayland-scanner",
+ "which 8.0.3",
+ "xcursor",
+ "zbus",
+ "zvariant",
 ]
 
 [[package]]

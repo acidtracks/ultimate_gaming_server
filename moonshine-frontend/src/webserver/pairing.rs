@@ -13,7 +13,7 @@ use tokio::sync::Notify;
 use crate::clients::ClientManager;
 use crate::clients::PendingClient;
 use crate::webserver::bad_request;
-use moonshine_backend::ShutdownReason;
+use ugs_backend::ShutdownReason;
 
 /// Extract a required query parameter, or return a 400 bad-request response.
 macro_rules! require_param {

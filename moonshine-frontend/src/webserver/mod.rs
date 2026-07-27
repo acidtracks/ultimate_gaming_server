@@ -26,11 +26,11 @@ use tokio::net::TcpListener;
 use crate::backend_client::BackendProxy;
 use crate::{clients::ClientManager, tls::TlsAcceptor};
 
-use moonshine_backend::dbus::{SessionContextDto, SessionKeyDataDto};
-use moonshine_backend::session::{
+use ugs_backend::dbus::{SessionContextDto, SessionKeyDataDto};
+use ugs_backend::session::{
 	application::ApplicationConfig, stream::audio::AudioChannels, APP_LAUNCH_HTTP_TIMEOUT_SECS,
 };
-use moonshine_backend::ShutdownReason;
+use ugs_backend::ShutdownReason;
 
 use self::pairing::handle_pair_request;
 

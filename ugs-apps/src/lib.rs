@@ -3,7 +3,7 @@
 //! Owns the `ApplicationConfig` data model (what a launchable application looks like) and the
 //! scanners that produce it (Steam library scanning, freedesktop `.desktop` file scanning).
 //! Consumed by `moonshine-frontend` (to serve `/applist`/`/appasset`/`/launch`) and by
-//! `moonshine-backend` (which only needs the `ApplicationConfig` shape to spawn whatever it's
+//! `ugs-backend` (which only needs the `ApplicationConfig` shape to spawn whatever it's
 //! handed — it never scans for applications itself).
 
 use std::collections::hash_map::DefaultHasher;

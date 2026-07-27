@@ -21,7 +21,7 @@ hyper-util = { version = "0.1.20", features = ["tokio"] }
 image = "0.25.10"
 mdns-sd = "0.20.0"
 ugs-apps = { path = "../ugs-apps" }
-moonshine-backend = { path = "../moonshine-backend" }
+ugs-backend = { path = "../ugs-backend" }
 network-interface = "2.0.5"
 notify-rust = "4.17.0"
 open = "5.3.5"

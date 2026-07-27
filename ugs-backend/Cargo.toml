@@ -1,9 +1,12 @@
 [package]
-name = "moonshine-backend"
+name = "ugs-backend"
 version.workspace = true
 edition = "2021"
 
 [[bin]]
+# Kept as the pre-rename name deliberately: dist/moonshine-backend@.service,
+# the D-Bus bus name, and ENABLE_MOONSHINE_WSI all still assume this binary
+# filename until the deployment-surface rebrand (a later phase).
 name = "moonshine-backend"
 path = "src/bin/moonshine-backend.rs"
 

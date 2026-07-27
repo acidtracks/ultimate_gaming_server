@@ -11,18 +11,18 @@ use tokio::net::TcpListener;
 use tokio::net::TcpStream;
 
 use crate::backend_client::BackendProxy;
-use moonshine_backend::session::stream::audio::AudioChannels;
-use moonshine_backend::session::stream::audio::AudioConfig;
-use moonshine_backend::session::stream::audio::AudioStreamConfig;
-use moonshine_backend::session::stream::audio::AudioStreamContext;
-use moonshine_backend::session::stream::audio::ALL_AUDIO_CONFIGS;
-use moonshine_backend::session::stream::control::ControlStreamConfig;
-use moonshine_backend::session::stream::video::VideoChromaSampling;
-use moonshine_backend::session::stream::video::VideoDynamicRange;
-use moonshine_backend::session::stream::video::VideoFormat;
-use moonshine_backend::session::stream::video::VideoStreamConfig;
-use moonshine_backend::session::stream::video::VideoStreamContext;
-use moonshine_backend::ShutdownReason;
+use ugs_backend::session::stream::audio::AudioChannels;
+use ugs_backend::session::stream::audio::AudioConfig;
+use ugs_backend::session::stream::audio::AudioStreamConfig;
+use ugs_backend::session::stream::audio::AudioStreamContext;
+use ugs_backend::session::stream::audio::ALL_AUDIO_CONFIGS;
+use ugs_backend::session::stream::control::ControlStreamConfig;
+use ugs_backend::session::stream::video::VideoChromaSampling;
+use ugs_backend::session::stream::video::VideoDynamicRange;
+use ugs_backend::session::stream::video::VideoFormat;
+use ugs_backend::session::stream::video::VideoStreamConfig;
+use ugs_backend::session::stream::video::VideoStreamContext;
+use ugs_backend::ShutdownReason;
 
 #[repr(u8)]
 enum ServerCapabilities {

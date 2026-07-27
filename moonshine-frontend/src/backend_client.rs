@@ -1,8 +1,8 @@
 //! D-Bus client stub for `org.moonshine.Backend`, generated from the same interface shape
-//! `moonshine-backend` exposes (see `moonshine_backend::dbus`).
+//! `ugs-backend` exposes (see `ugs_backend::dbus`).
 
-use moonshine_backend::dbus::{AudioStreamContextDto, OBJECT_PATH, SERVICE_NAME};
-use moonshine_backend::dbus::{SessionContextDto, SessionKeyDataDto, VideoStreamContextDto};
+use ugs_backend::dbus::{AudioStreamContextDto, OBJECT_PATH, SERVICE_NAME};
+use ugs_backend::dbus::{SessionContextDto, SessionKeyDataDto, VideoStreamContextDto};
 
 #[zbus::proxy(
 	interface = "org.moonshine.Backend",
@@ -26,7 +26,7 @@ pub trait Backend {
 	async fn update_keys(&self, keys: SessionKeyDataDto) -> zbus::Result<()>;
 
 	/// Returns `(true, context)` if a session exists, or `(false, _)` otherwise — see
-	/// `moonshine_backend::dbus`'s `get_session_context` docs for why there's a leading `bool`.
+	/// `ugs_backend::dbus`'s `get_session_context` docs for why there's a leading `bool`.
 	async fn get_session_context(&self) -> zbus::Result<(bool, SessionContextDto)>;
 }
 

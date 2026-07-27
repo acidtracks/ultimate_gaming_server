@@ -1,4 +1,4 @@
-//! `moonshine-backend` — the streaming engine service.
+//! `ugs-backend` — the streaming engine service.
 //!
 //! Owns the compositor, session state machine, and video/audio/control pipelines. Exposes
 //! `org.moonshine.Backend` on the D-Bus session bus for `moonshine-frontend` to drive.
@@ -14,11 +14,11 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::EnvFilter;
 
-use moonshine_backend::dbus::{BackendService, OBJECT_PATH, SERVICE_NAME};
-use moonshine_backend::session::compositor::CompositorConfig;
-use moonshine_backend::session::manager::SessionManager;
-use moonshine_backend::session::stream::StreamConfig;
-use moonshine_backend::ShutdownReason;
+use ugs_backend::dbus::{BackendService, OBJECT_PATH, SERVICE_NAME};
+use ugs_backend::session::compositor::CompositorConfig;
+use ugs_backend::session::manager::SessionManager;
+use ugs_backend::session::stream::StreamConfig;
+use ugs_backend::ShutdownReason;
 
 #[derive(Parser, Debug)]
 #[clap(version)]

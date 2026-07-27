@@ -2,27 +2,27 @@ use std::time::{Duration, Instant};
 
 use async_shutdown::ShutdownManager;
 use clap::Parser;
-use moonshine_backend::session::compositor::CompositorConfig;
-use moonshine_backend::session::manager::SessionManager;
-use moonshine_backend::session::stream::audio::AudioChannels;
-use moonshine_backend::session::stream::audio::AudioConfig;
-use moonshine_backend::session::stream::audio::AudioStreamConfig;
-use moonshine_backend::session::stream::audio::AudioStreamContext;
-use moonshine_backend::session::stream::control::ControlStreamConfig;
-use moonshine_backend::session::stream::video::FrameStats;
-use moonshine_backend::session::stream::video::VideoChromaSampling;
-use moonshine_backend::session::stream::video::VideoDynamicRange;
-use moonshine_backend::session::stream::video::VideoEncoderBackend;
-use moonshine_backend::session::stream::video::VideoFormat;
-use moonshine_backend::session::stream::video::VideoStreamConfig;
-use moonshine_backend::session::stream::video::VideoStreamContext;
-use moonshine_backend::session::SessionContext;
-use moonshine_backend::session::SessionKeyData;
-use moonshine_backend::session::SessionKeys;
-use moonshine_backend::ShutdownReason;
 use tokio::signal;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 use ugs_apps::ApplicationConfig;
+use ugs_backend::session::compositor::CompositorConfig;
+use ugs_backend::session::manager::SessionManager;
+use ugs_backend::session::stream::audio::AudioChannels;
+use ugs_backend::session::stream::audio::AudioConfig;
+use ugs_backend::session::stream::audio::AudioStreamConfig;
+use ugs_backend::session::stream::audio::AudioStreamContext;
+use ugs_backend::session::stream::control::ControlStreamConfig;
+use ugs_backend::session::stream::video::FrameStats;
+use ugs_backend::session::stream::video::VideoChromaSampling;
+use ugs_backend::session::stream::video::VideoDynamicRange;
+use ugs_backend::session::stream::video::VideoEncoderBackend;
+use ugs_backend::session::stream::video::VideoFormat;
+use ugs_backend::session::stream::video::VideoStreamConfig;
+use ugs_backend::session::stream::video::VideoStreamContext;
+use ugs_backend::session::SessionContext;
+use ugs_backend::session::SessionKeyData;
+use ugs_backend::session::SessionKeys;
+use ugs_backend::ShutdownReason;
 
 #[derive(Parser, Debug)]
 #[command(name = "moonshine-bench", about = "Benchmark Moonshine's encoding pipeline")]

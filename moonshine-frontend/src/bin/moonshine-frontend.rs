@@ -1,7 +1,7 @@
 //! `moonshine-frontend` — the GameStream network-facing service.
 //!
 //! Owns pairing, the HTTP(S) GameStream API, RTSP negotiation, and mDNS advertisement. Talks to
-//! `moonshine-backend` over `org.moonshine.Backend` on the D-Bus session bus for everything that
+//! `ugs-backend` over `org.moonshine.Backend` on the D-Bus session bus for everything that
 //! touches the compositor/session state machine.
 
 use std::io::IsTerminal;
@@ -18,14 +18,14 @@ use tracing_subscriber::EnvFilter;
 use ugs_apps::ApplicationConfig;
 use ugs_apps::ApplicationScannerConfig;
 
-use moonshine_backend::session::stream::StreamConfig;
-use moonshine_backend::ShutdownReason;
 use moonshine_frontend::backend_client;
 use moonshine_frontend::clients::ClientManager;
 use moonshine_frontend::discovery::MdnsDiscovery;
 use moonshine_frontend::rtsp::RtspServer;
 use moonshine_frontend::tls;
 use moonshine_frontend::webserver::{Webserver, WebserverConfig};
+use ugs_backend::session::stream::StreamConfig;
+use ugs_backend::ShutdownReason;
 
 /// How long to wait between retries while the backend's D-Bus name isn't reachable yet.
 const BACKEND_CONNECT_RETRY_INTERVAL: Duration = Duration::from_secs(1);
@@ -35,7 +35,7 @@ const BACKEND_CONNECT_MAX_ATTEMPTS: u32 = 60;
 #[derive(Parser, Debug)]
 #[clap(version)]
 struct Args {
-	/// Path to the configuration file (shared with `moonshine-backend` — each service reads
+	/// Path to the configuration file (shared with `ugs-backend` — each service reads
 	/// only the sections it needs and ignores the rest).
 	config: PathBuf,
 }
