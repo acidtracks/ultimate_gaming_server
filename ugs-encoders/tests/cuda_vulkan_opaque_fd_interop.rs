@@ -11,11 +11,11 @@
 //! it doesn't depend on the attribute that gated the other test out.
 //!
 //! Not runnable in CI (needs a live NVIDIA GPU + Vulkan). Run explicitly:
-//! `cargo test -p moonshine-encoders --test cuda_vulkan_opaque_fd_interop -- --ignored --nocapture`
+//! `cargo test -p ugs-encoders --test cuda_vulkan_opaque_fd_interop -- --ignored --nocapture`
 
 use ash::vk;
-use moonshine_encoders::cuda::{ffi, CudaContext};
 use pixelforge::VideoContextBuilder;
+use ugs_encoders::cuda::{ffi, CudaContext};
 
 const BUFFER_SIZE: vk::DeviceSize = 64 * 1024;
 const FILL_PATTERN: u32 = 0xDEAD_BEEF;

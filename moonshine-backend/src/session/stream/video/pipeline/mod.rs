@@ -19,13 +19,13 @@ use crate::session::stream::video::packetizer::Packetizer;
 use crate::session::stream::video::shard_batch::ShardBatch;
 use crate::session::stream::video::{FrameStats, VideoStreamConfig, VideoStreamContext};
 
-use moonshine_encoders::convert::{AnyFrameConverter, ConvertError};
-use moonshine_encoders::encode::{
+use ugs_encoders::convert::{AnyFrameConverter, ConvertError};
+use ugs_encoders::encode::{
 	AnyVideoEncoder, ColorDesc, EncodeError, EncodedPacket, EncoderInput, EncoderInputKind, NvencEncoderAdapter,
 	VulkanEncoder,
 };
-use moonshine_encoders::import::AnyFrameImporter;
-use moonshine_encoders::{
+use ugs_encoders::import::AnyFrameImporter;
+use ugs_encoders::{
 	ResolvedVideoConvertBackend, ResolvedVideoEncoderBackend, ResolvedVideoImportBackend, VideoChromaSampling,
 	VideoDynamicRange, VideoFormat,
 };
@@ -310,23 +310,23 @@ impl VideoPipelineInner {
 			},
 			ResolvedVideoEncoderBackend::Nvenc => {
 				let nvenc_codec = match ctx.video_format {
-					VideoFormat::H264 => moonshine_encoders::nvenc::VideoCodec::H264,
-					VideoFormat::Hevc => moonshine_encoders::nvenc::VideoCodec::Hevc,
-					VideoFormat::Av1 => moonshine_encoders::nvenc::VideoCodec::Av1,
+					VideoFormat::H264 => ugs_encoders::nvenc::VideoCodec::H264,
+					VideoFormat::Hevc => ugs_encoders::nvenc::VideoCodec::Hevc,
+					VideoFormat::Av1 => ugs_encoders::nvenc::VideoCodec::Av1,
 				};
 				let nvenc_chroma = match ctx.chroma_sampling_type {
-					VideoChromaSampling::Yuv420 => moonshine_encoders::nvenc::ChromaFormat::Yuv420,
-					VideoChromaSampling::Yuv444 => moonshine_encoders::nvenc::ChromaFormat::Yuv444,
+					VideoChromaSampling::Yuv420 => ugs_encoders::nvenc::ChromaFormat::Yuv420,
+					VideoChromaSampling::Yuv444 => ugs_encoders::nvenc::ChromaFormat::Yuv444,
 				};
 				let nvenc_bit_depth = match ctx.dynamic_range {
-					VideoDynamicRange::Sdr => moonshine_encoders::nvenc::BitDepth::Eight,
-					VideoDynamicRange::Hdr => moonshine_encoders::nvenc::BitDepth::Ten,
+					VideoDynamicRange::Sdr => ugs_encoders::nvenc::BitDepth::Eight,
+					VideoDynamicRange::Hdr => ugs_encoders::nvenc::BitDepth::Ten,
 				};
 				let nvenc_color = match color_desc {
-					ColorDesc::Bt709 => moonshine_encoders::nvenc::ColorDescription::Bt709,
-					ColorDesc::Bt2020Pq => moonshine_encoders::nvenc::ColorDescription::Bt2020Pq,
+					ColorDesc::Bt709 => ugs_encoders::nvenc::ColorDescription::Bt709,
+					ColorDesc::Bt2020Pq => ugs_encoders::nvenc::ColorDescription::Bt2020Pq,
 				};
-				let inner = moonshine_encoders::nvenc::NvencEncoder::new(
+				let inner = ugs_encoders::nvenc::NvencEncoder::new(
 					nvenc_codec,
 					ctx.width,
 					ctx.height,
@@ -383,14 +383,14 @@ impl VideoPipelineInner {
 		// converter itself is recreated below, since a new converter means a new
 		// underlying Vulkan buffer/fd).
 		let cuda_context = if matches!(encoder.input_kind(), EncoderInputKind::CudaZeroCopy) {
-			match moonshine_encoders::cuda::CudaContext::new(0) {
+			match ugs_encoders::cuda::CudaContext::new(0) {
 				Ok(ctx) => Some(Rc::new(ctx)),
 				Err(e) => return Err(format!("Failed to create CUDA context for NVENC zero-copy: {e}")),
 			}
 		} else {
 			None
 		};
-		let mut cuda_vulkan_buffer: Option<moonshine_encoders::cuda::CudaVulkanBuffer> = None;
+		let mut cuda_vulkan_buffer: Option<ugs_encoders::cuda::CudaVulkanBuffer> = None;
 
 		// Encoding loop - receives frames from compositor.
 		let frame_interval = std::time::Duration::from_secs_f64(1.0 / ctx.fps as f64);
@@ -576,12 +576,8 @@ impl VideoPipelineInner {
 										.unwrap()
 										.export_output_buffer_opaque_fd()
 										.and_then(|(fd, size)| {
-											moonshine_encoders::cuda::CudaVulkanBuffer::import(
-												cuda_ctx.clone(),
-												fd,
-												size,
-											)
-											.map_err(|e| format!("CUDA import of Vulkan output buffer failed: {e}"))
+											ugs_encoders::cuda::CudaVulkanBuffer::import(cuda_ctx.clone(), fd, size)
+												.map_err(|e| format!("CUDA import of Vulkan output buffer failed: {e}"))
 										});
 									match export_result {
 										Ok(buf) => cuda_vulkan_buffer = Some(buf),
@@ -655,7 +651,7 @@ impl VideoPipelineInner {
 				let is_hdr_active = encoder_color_desc == Some(ColorDesc::Bt2020Pq);
 				let hdr_metadata_for_nvenc = is_hdr_active.then(|| {
 					let m = last_hdr_state.metadata.unwrap_or_else(HdrMetadata::fallback);
-					moonshine_encoders::nvenc::HdrStaticMetadata {
+					ugs_encoders::nvenc::HdrStaticMetadata {
 						display_primaries: m.display_primaries,
 						white_point: m.white_point,
 						max_luminance: m.max_luminance,
@@ -766,11 +762,8 @@ impl VideoPipelineInner {
 								// bitstream stays consistent with the control-stream HDR metadata,
 								// which also falls back to `HdrMetadata::fallback`.
 								let m = last_hdr_state.metadata.unwrap_or_else(HdrMetadata::fallback);
-								packet.data = moonshine_encoders::hdr_sei::inject_hdr_metadata(
-									&packet.data,
-									&m,
-									ctx.video_format,
-								);
+								packet.data =
+									ugs_encoders::hdr_sei::inject_hdr_metadata(&packet.data, &m, ctx.video_format);
 							}
 
 							encoded_bytes += packet.data.len();

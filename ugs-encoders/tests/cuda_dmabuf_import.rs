@@ -1,9 +1,9 @@
-//! Live-hardware verification for `moonshine_encoders::cuda`'s DMA-BUF import.
+//! Live-hardware verification for `ugs_encoders::cuda`'s DMA-BUF import.
 //!
 //! Requires a real NVIDIA render node (`/dev/dri/renderD128` on this
 //! deployment) and a working Vulkan + GBM driver stack; not runnable in CI.
 //! Run explicitly with:
-//! `cargo test -p moonshine-encoders --test cuda_dmabuf_import -- --ignored`
+//! `cargo test -p ugs-encoders --test cuda_dmabuf_import -- --ignored`
 //!
 //! Allocates a real GBM DMA-BUF, writes a known byte pattern into it via
 //! Vulkan (`vkCmdClearColorImage` through the same `DmaBufImporter` the
@@ -24,9 +24,6 @@
 
 use ash::vk;
 use drm_fourcc::DrmFourcc;
-use moonshine_encoders::cuda::{ffi, CudaContext, CudaImporter};
-use moonshine_encoders::dmabuf::{DmaBufImporter, DmaBufPlane};
-use moonshine_encoders::frame::{ExportedFrame, ExportedPlane};
 use pixelforge::VideoContextBuilder;
 use std::fs::File;
 use std::os::fd::AsRawFd;
@@ -34,6 +31,9 @@ use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Instant;
+use ugs_encoders::cuda::{ffi, CudaContext, CudaImporter};
+use ugs_encoders::dmabuf::{DmaBufImporter, DmaBufPlane};
+use ugs_encoders::frame::{ExportedFrame, ExportedPlane};
 
 const RENDER_NODE: &str = "/dev/dri/renderD128";
 
@@ -50,7 +50,7 @@ const EXPECTED_PIXEL_BGRA: [u8; 4] = [0xFF, 0x00, 0xFF, 0x00]; // B, G, R, A
 #[ignore = "needs a live NVIDIA render node + Vulkan + GBM; not runnable in CI"]
 fn cuda_import_matches_vulkan_written_bytes() {
 	let Ok(context) = VideoContextBuilder::new()
-		.app_name("moonshine-encoders cuda import test")
+		.app_name("ugs-encoders cuda import test")
 		.enable_validation(false)
 		.build()
 	else {

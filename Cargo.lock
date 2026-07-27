@@ -2504,7 +2504,6 @@ dependencies = [
  "libc",
  "mio 1.2.1",
  "mio-timerfd",
- "moonshine-encoders",
  "opus",
  "pixelforge",
  "pulseaudio",
@@ -2517,28 +2516,12 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "ugs-apps",
+ "ugs-encoders",
  "wayland-scanner",
  "which 8.0.3",
  "xcursor",
  "zbus",
  "zvariant",
-]
-
-[[package]]
-name = "moonshine-encoders"
-version = "0.12.0"
-dependencies = [
- "ash",
- "bindgen 0.72.1",
- "drm-fourcc",
- "gbm",
- "libc",
- "pixelforge",
- "pkg-config",
- "rusty_ffmpeg",
- "serde",
- "tracing",
- "ugs-interop",
 ]
 
 [[package]]
@@ -4252,6 +4235,23 @@ dependencies = [
  "tempfile",
  "tracing",
  "walkdir",
+]
+
+[[package]]
+name = "ugs-encoders"
+version = "0.12.0"
+dependencies = [
+ "ash",
+ "bindgen 0.72.1",
+ "drm-fourcc",
+ "gbm",
+ "libc",
+ "pixelforge",
+ "pkg-config",
+ "rusty_ffmpeg",
+ "serde",
+ "tracing",
+ "ugs-interop",
 ]
 
 [[package]]

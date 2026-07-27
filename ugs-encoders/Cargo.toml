@@ -1,5 +1,5 @@
 [package]
-name = "moonshine-encoders"
+name = "ugs-encoders"
 version.workspace = true
 edition = "2021"
 

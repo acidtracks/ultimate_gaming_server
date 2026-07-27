@@ -2,7 +2,6 @@ use std::time::{Duration, Instant};
 
 use async_shutdown::ShutdownManager;
 use clap::Parser;
-use ugs_apps::ApplicationConfig;
 use moonshine_backend::session::compositor::CompositorConfig;
 use moonshine_backend::session::manager::SessionManager;
 use moonshine_backend::session::stream::audio::AudioChannels;
@@ -23,6 +22,7 @@ use moonshine_backend::session::SessionKeys;
 use moonshine_backend::ShutdownReason;
 use tokio::signal;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+use ugs_apps::ApplicationConfig;
 
 #[derive(Parser, Debug)]
 #[command(name = "moonshine-bench", about = "Benchmark Moonshine's encoding pipeline")]

@@ -46,8 +46,8 @@ pub enum BitDepth {
 	Ten,
 }
 
-/// VUI color description. Mirrors the two variants `moonshine-encoders` actually uses
-/// (SDR/BT.709 and HDR10/BT.2020+PQ) without depending on `moonshine-encoders` or `pixelforge`.
+/// VUI color description. Mirrors the two variants `ugs-encoders` actually uses
+/// (SDR/BT.709 and HDR10/BT.2020+PQ) without depending on `ugs-encoders` or `pixelforge`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ColorDescription {
 	Bt709,
@@ -56,7 +56,7 @@ pub enum ColorDescription {
 
 /// Static HDR10 mastering-display / content-light-level metadata.
 ///
-/// Field shapes and units mirror `moonshine-encoders`'s `HdrMetadata` (SEI D.2.28/D.2.35 units)
+/// Field shapes and units mirror `ugs-encoders`'s `HdrMetadata` (SEI D.2.28/D.2.35 units)
 /// exactly, so the caller can copy fields over 1:1.
 #[derive(Debug, Clone, Copy)]
 pub struct HdrStaticMetadata {

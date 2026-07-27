@@ -10,13 +10,13 @@ use std::time::Duration;
 
 use async_shutdown::ShutdownManager;
 use clap::Parser;
-use ugs_apps::ApplicationConfig;
-use ugs_apps::ApplicationScannerConfig;
 use serde::Deserialize;
 use tokio::signal::unix::{signal, SignalKind};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::EnvFilter;
+use ugs_apps::ApplicationConfig;
+use ugs_apps::ApplicationScannerConfig;
 
 use moonshine_backend::session::stream::StreamConfig;
 use moonshine_backend::ShutdownReason;

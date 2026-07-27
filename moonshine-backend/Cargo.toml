@@ -28,7 +28,7 @@ libc = "0.2.186"
 mio = { version = "1.2.1", features = ["net", "os-ext", "os-poll"] }
 mio-timerfd = "0.2.0"
 ugs-apps = { path = "../ugs-apps" }
-moonshine-encoders = { path = "../moonshine-encoders" }
+ugs-encoders = { path = "../ugs-encoders" }
 opus = "0.3.1"
 pixelforge = { path = "../pixelforge", features = ["dmabuf"] }
 pulseaudio = "0.3.1"

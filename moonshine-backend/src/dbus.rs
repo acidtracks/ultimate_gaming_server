@@ -5,7 +5,7 @@
 //! architecture-dependent sizes zvariant can't represent (`usize`), non-serializable handles
 //! (`SessionKeys::Rx`'s `watch::Receiver`), or types (`PathBuf`) with no D-Bus signature. Every
 //! enum crosses as its already-established `u32`/`u8` wire representation (see
-//! `moonshine_encoders::VideoFormat` etc.'s `TryFrom<u32>`, and `AudioChannels`'s `From<u8>`)
+//! `ugs_encoders::VideoFormat` etc.'s `TryFrom<u32>`, and `AudioChannels`'s `From<u8>`)
 //! rather than deriving `zvariant::Type` on the domain enums, so this module is the only place
 //! that needs to know about the D-Bus transport at all.
 
@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use zvariant::Type;
 
 use ugs_apps::ApplicationConfig;
-use moonshine_encoders::{VideoChromaSampling, VideoDynamicRange, VideoFormat};
+use ugs_encoders::{VideoChromaSampling, VideoDynamicRange, VideoFormat};
 
 use crate::session::compositor::CompositorConfig;
 use crate::session::manager::{SessionError, SessionManager};

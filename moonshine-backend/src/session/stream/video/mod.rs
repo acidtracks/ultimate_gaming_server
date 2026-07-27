@@ -66,9 +66,9 @@ impl Default for VideoStreamConfig {
 /// Which backend to use for importing captured frames, which backend to use for GPU color
 /// conversion, which hardware encoder backend to use, and their `Auto`-resolved equivalents.
 ///
-/// Canonically defined in `moonshine-encoders`; re-exported here so existing call sites
+/// Canonically defined in `ugs-encoders`; re-exported here so existing call sites
 /// keep working unchanged.
-pub use moonshine_encoders::{
+pub use ugs_encoders::{
 	ResolvedVideoConvertBackend, ResolvedVideoEncoderBackend, ResolvedVideoImportBackend, VideoConvertBackend,
 	VideoEncoderBackend, VideoImportBackend,
 };
@@ -98,7 +98,7 @@ pub struct FrameStats {
 	pub is_key_frame: bool,
 }
 
-pub use moonshine_encoders::{VideoChromaSampling, VideoDynamicRange, VideoFormat};
+pub use ugs_encoders::{VideoChromaSampling, VideoDynamicRange, VideoFormat};
 
 #[derive(Clone, Debug, Default)]
 pub struct VideoStreamContext {
