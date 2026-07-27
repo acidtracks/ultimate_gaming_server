@@ -1,0 +1,9 @@
+[package]
+name = "ugs-config"
+version.workspace = true
+edition = "2021"
+
+[dependencies]
+toml = "1.1.2"
+tracing = "0.1.44"
+ugs-backend = { path = "../ugs-backend" }

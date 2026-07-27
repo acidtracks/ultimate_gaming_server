@@ -4178,6 +4178,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ugs-config"
+version = "0.12.0"
+dependencies = [
+ "toml",
+ "tracing",
+ "ugs-backend",
+]
+
+[[package]]
 name = "ugs-encoders"
 version = "0.12.0"
 dependencies = [
@@ -4232,6 +4241,7 @@ dependencies = [
  "tracing-subscriber",
  "ugs-apps",
  "ugs-backend",
+ "ugs-config",
  "ugs-session",
  "ugs-stream",
  "url",

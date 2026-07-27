@@ -80,7 +80,7 @@ impl PersistentState {
 
 		let serialized =
 			toml::to_string_pretty(&*data).map_err(|e| tracing::warn!("Failed to serialize state: {e}"))?;
-		crate::config_file::atomic_write(&self.path, &serialized)
+		ugs_config::atomic_write(&self.path, &serialized)
 			.map_err(|e| tracing::warn!("Failed to save state file: {e}"))
 	}
 

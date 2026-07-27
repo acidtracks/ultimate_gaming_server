@@ -1,4 +1,6 @@
-//! Atomic `config.toml` read/write for the reconfiguration HTTP flow.
+//! Atomic `config.toml` read/write and the pure config-merge logic behind the
+//! `/config/preview`/`/config/confirm` reconfiguration flow. No HTTP/D-Bus types here --
+//! see `ugs-protocol` for the request handlers that call into this crate.
 //!
 //! `config.toml` is read by *both* services at startup with no single owner (each has its own
 //! private `Config` struct that ignores fields it doesn't need) -- a bad write here is a
@@ -9,6 +11,8 @@
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
+
+pub mod merge;
 
 fn backup_path(path: &Path) -> PathBuf {
 	let mut backup = path.as_os_str().to_owned();

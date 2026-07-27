@@ -76,7 +76,7 @@ impl Default for Config {
 
 impl Config {
 	fn load(path: &Path) -> Result<Self, ()> {
-		let contents = ugs_frontend::config_file::read_with_fallback(path).map_err(|e| tracing::error!("{e}"))?;
+		let contents = ugs_config::read_with_fallback(path).map_err(|e| tracing::error!("{e}"))?;
 		let mut config: Config =
 			toml::from_str(&contents).map_err(|e| tracing::error!("Failed to parse configuration file: {e}"))?;
 
