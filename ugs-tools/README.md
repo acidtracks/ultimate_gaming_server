@@ -1,4 +1,4 @@
-# moonshine-tools
+# ugs-tools
 
 Utilities for testing and benchmarking Moonshine.
 
@@ -9,7 +9,7 @@ Benchmarks Moonshine's video encoding pipeline by spawning an application inside
 ### Building
 
 ```bash
-cargo build -p moonshine-tools --release
+cargo build -p ugs-tools --release
 ```
 
 The binary will be at `target/release/moonshine-bench`.

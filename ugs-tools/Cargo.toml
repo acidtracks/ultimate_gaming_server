@@ -1,9 +1,11 @@
 [package]
-name = "moonshine-tools"
+name = "ugs-tools"
 version.workspace = true
 edition = "2021"
 
 [[bin]]
+# Kept as the pre-rename name deliberately, for consistency with the other
+# still-unrenamed binary filenames until the deployment-surface rebrand phase.
 name = "moonshine-bench"
 path = "src/bin/bench.rs"
 
