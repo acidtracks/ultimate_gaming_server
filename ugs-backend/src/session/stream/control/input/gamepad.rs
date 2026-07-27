@@ -15,7 +15,7 @@ use crate::session::stream::control::{
 ///
 /// When enabled, holding the Back/Select button for `hold_ms` emits the
 /// Home/Guide button instead. A short tap (released early) still sends Back.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct HomeButtonConfig {
 	/// How long (in milliseconds) the Back button must be held before the
@@ -51,7 +51,7 @@ impl Default for HomeButtonConfig {
 }
 
 /// Configuration for gamepad input handling.
-#[derive(Default, Clone, Debug, Serialize, Deserialize)]
+#[derive(Default, Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct GamepadConfig {
 	/// Configuration for the hold-to-Home button remap.

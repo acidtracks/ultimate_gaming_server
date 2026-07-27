@@ -28,6 +28,7 @@ use self::stream::video::VideoStreamConfig;
 pub mod application;
 pub mod compositor;
 pub mod manager;
+pub mod reconfigure;
 pub mod stream;
 
 /// Timeout in seconds for the HTTP launch endpoint to wait for the session to launch.

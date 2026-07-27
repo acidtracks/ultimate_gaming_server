@@ -285,6 +285,29 @@ impl SessionManager {
 		guard.session.as_ref().map(|s| s.context().clone())
 	}
 
+	/// Snapshot the currently-active config sections, for reconfiguration diffing.
+	pub async fn current_config(&self) -> crate::session::reconfigure::ReconfigurableConfig {
+		let guard = self.inner.lock().await;
+		crate::session::reconfigure::ReconfigurableConfig {
+			address: guard.address.clone(),
+			stream_timeout: guard.stream_timeout,
+			compositor: guard.compositor_config.clone(),
+			video: guard.video_config.clone(),
+			audio: guard.audio_config.clone(),
+			control: guard.control_config.clone(),
+		}
+	}
+
+	/// Classify which action tier applying `candidate` would require, without applying
+	/// anything -- the caller (over D-Bus, `ugs-frontend`) decides what to do with the result.
+	pub async fn diff_config(
+		&self,
+		candidate: &crate::session::reconfigure::ReconfigurableConfig,
+	) -> ugs_interop::reconfigure::ConfigDiff {
+		let current = self.current_config().await;
+		crate::session::reconfigure::diff(&current, candidate)
+	}
+
 	/// Initialize a new session with the provided context.
 	///
 	/// The session is not launched until `launch_session` is called.

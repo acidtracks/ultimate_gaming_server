@@ -24,7 +24,7 @@ mod feedback;
 pub mod input;
 
 /// Configuration for the control stream.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct ControlStreamConfig {
 	/// Port to use for streaming control data.

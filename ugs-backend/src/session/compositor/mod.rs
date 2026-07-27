@@ -36,7 +36,7 @@ use self::input::CompositorInputEvent;
 use self::state::MoonshineCompositor;
 
 /// Keyboard configuration for the compositor's XKB state.
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(default)]
 pub struct KeyboardConfig {
 	pub layout: String,
@@ -57,7 +57,7 @@ impl Default for KeyboardConfig {
 }
 
 /// Configuration for the embedded headless compositor.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct CompositorConfig {
 	/// Optional GPU device identifier for compositor rendering.

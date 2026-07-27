@@ -4174,6 +4174,7 @@ dependencies = [
  "tracing-subscriber",
  "ugs-apps",
  "ugs-encoders",
+ "ugs-interop",
  "wayland-scanner",
  "which 8.0.3",
  "xcursor",

@@ -32,6 +32,7 @@ mio = { version = "1.2.1", features = ["net", "os-ext", "os-poll"] }
 mio-timerfd = "0.2.0"
 ugs-apps = { path = "../ugs-apps" }
 ugs-encoders = { path = "../ugs-encoders" }
+ugs-interop = { path = "../ugs-interop" }
 opus = "0.3.1"
 pixelforge = { path = "../pixelforge", features = ["dmabuf"] }
 pulseaudio = "0.3.1"

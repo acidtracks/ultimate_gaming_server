@@ -15,12 +15,20 @@ use serde::{Deserialize, Serialize};
 use zvariant::Type;
 
 use ugs_apps::ApplicationConfig;
-use ugs_encoders::{VideoChromaSampling, VideoDynamicRange, VideoFormat};
+use ugs_encoders::{
+	VideoChromaSampling, VideoConvertBackend, VideoDynamicRange, VideoEncoderBackend, VideoFormat, VideoImportBackend,
+};
+use ugs_interop::reconfigure::{ConfigDiff, ReconfigureOutcome};
 
-use crate::session::compositor::CompositorConfig;
+use crate::session::compositor::{CompositorConfig, KeyboardConfig};
 use crate::session::manager::{SessionError, SessionManager};
-use crate::session::stream::audio::{AudioChannels, AudioConfig, AudioStreamContext, OpusStreamConfig};
-use crate::session::stream::video::VideoStreamContext;
+use crate::session::reconfigure::ReconfigurableConfig;
+use crate::session::stream::audio::{
+	AudioChannels, AudioConfig, AudioStreamConfig, AudioStreamContext, OpusStreamConfig,
+};
+use crate::session::stream::control::input::gamepad::{GamepadConfig, HomeButtonConfig};
+use crate::session::stream::control::ControlStreamConfig;
+use crate::session::stream::video::{VideoStreamConfig, VideoStreamContext};
 use crate::session::{SessionContext, SessionKeyData, SessionKeys};
 
 pub const SERVICE_NAME: &str = "org.moonshine.Backend";
@@ -300,6 +308,269 @@ impl From<&AudioStreamContext> for AudioStreamContextDto {
 	}
 }
 
+#[derive(Clone, Debug, Default, Serialize, Deserialize, Type)]
+pub struct KeyboardConfigDto {
+	pub layout: String,
+	pub variant: String,
+	pub model: String,
+	/// `""` for "unset" (see `ApplicationConfigDto`'s doc for why).
+	pub options: String,
+}
+
+impl From<&KeyboardConfig> for KeyboardConfigDto {
+	fn from(config: &KeyboardConfig) -> Self {
+		Self {
+			layout: config.layout.clone(),
+			variant: config.variant.clone(),
+			model: config.model.clone(),
+			options: config.options.clone().unwrap_or_default(),
+		}
+	}
+}
+
+impl From<KeyboardConfigDto> for KeyboardConfig {
+	fn from(dto: KeyboardConfigDto) -> Self {
+		Self {
+			layout: dto.layout,
+			variant: dto.variant,
+			model: dto.model,
+			options: (!dto.options.is_empty()).then_some(dto.options),
+		}
+	}
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, Type)]
+pub struct CompositorConfigDto {
+	/// `""` for "unset" (see `ApplicationConfigDto`'s doc for why).
+	pub gpu: String,
+	pub hdr: bool,
+	pub keyboard: KeyboardConfigDto,
+}
+
+impl From<&CompositorConfig> for CompositorConfigDto {
+	fn from(config: &CompositorConfig) -> Self {
+		Self {
+			gpu: config.gpu.clone().unwrap_or_default(),
+			hdr: config.hdr,
+			keyboard: (&config.keyboard).into(),
+		}
+	}
+}
+
+impl From<CompositorConfigDto> for CompositorConfig {
+	fn from(dto: CompositorConfigDto) -> Self {
+		Self {
+			gpu: (!dto.gpu.is_empty()).then_some(dto.gpu),
+			hdr: dto.hdr,
+			keyboard: dto.keyboard.into(),
+		}
+	}
+}
+
+/// Enums cross as their established `u8` wire representation (see the module docs) -- 0 =
+/// `Auto`, 1 = `Vulkan`, 2 = `Nvenc`/`Bt2020Pq` as applicable per field, matching each domain
+/// enum's own variant order.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, Type)]
+pub struct VideoStreamConfigDto {
+	pub port: u16,
+	pub fec_percentage: u8,
+	pub encrypt: bool,
+	pub log_frame_spikes: bool,
+	pub import: u8,
+	pub convert: u8,
+	pub encoder: u8,
+}
+
+impl From<&VideoStreamConfig> for VideoStreamConfigDto {
+	fn from(config: &VideoStreamConfig) -> Self {
+		Self {
+			port: config.port,
+			fec_percentage: config.fec_percentage,
+			encrypt: config.encrypt,
+			log_frame_spikes: config.log_frame_spikes,
+			import: config.import as u8,
+			convert: config.convert as u8,
+			encoder: config.encoder as u8,
+		}
+	}
+}
+
+impl TryFrom<VideoStreamConfigDto> for VideoStreamConfig {
+	type Error = SessionError;
+
+	fn try_from(dto: VideoStreamConfigDto) -> Result<Self, Self::Error> {
+		Ok(Self {
+			port: dto.port,
+			fec_percentage: dto.fec_percentage,
+			encrypt: dto.encrypt,
+			log_frame_spikes: dto.log_frame_spikes,
+			import: match dto.import {
+				0 => VideoImportBackend::Auto,
+				1 => VideoImportBackend::Vulkan,
+				_ => return Err(SessionError::Internal),
+			},
+			convert: match dto.convert {
+				0 => VideoConvertBackend::Auto,
+				1 => VideoConvertBackend::Vulkan,
+				_ => return Err(SessionError::Internal),
+			},
+			encoder: match dto.encoder {
+				0 => VideoEncoderBackend::Auto,
+				1 => VideoEncoderBackend::Vulkan,
+				2 => VideoEncoderBackend::Nvenc,
+				_ => return Err(SessionError::Internal),
+			},
+		})
+	}
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, Type)]
+pub struct AudioStreamConfigDto {
+	pub port: u16,
+}
+
+impl From<&AudioStreamConfig> for AudioStreamConfigDto {
+	fn from(config: &AudioStreamConfig) -> Self {
+		Self { port: config.port }
+	}
+}
+
+impl From<AudioStreamConfigDto> for AudioStreamConfig {
+	fn from(dto: AudioStreamConfigDto) -> Self {
+		Self { port: dto.port }
+	}
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, Type)]
+pub struct HomeButtonConfigDto {
+	pub hold_ms: u64,
+	pub rumble_duration_ms: u64,
+	pub rumble_intensity: f64,
+	pub suppress_home: bool,
+}
+
+impl From<&HomeButtonConfig> for HomeButtonConfigDto {
+	fn from(config: &HomeButtonConfig) -> Self {
+		Self {
+			hold_ms: config.hold_ms,
+			rumble_duration_ms: config.rumble_duration_ms,
+			rumble_intensity: config.rumble_intensity,
+			suppress_home: config.suppress_home,
+		}
+	}
+}
+
+impl From<HomeButtonConfigDto> for HomeButtonConfig {
+	fn from(dto: HomeButtonConfigDto) -> Self {
+		Self {
+			hold_ms: dto.hold_ms,
+			rumble_duration_ms: dto.rumble_duration_ms,
+			rumble_intensity: dto.rumble_intensity,
+			suppress_home: dto.suppress_home,
+		}
+	}
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, Type)]
+pub struct GamepadConfigDto {
+	pub home_button: HomeButtonConfigDto,
+}
+
+impl From<&GamepadConfig> for GamepadConfigDto {
+	fn from(config: &GamepadConfig) -> Self {
+		Self {
+			home_button: (&config.home_button).into(),
+		}
+	}
+}
+
+impl From<GamepadConfigDto> for GamepadConfig {
+	fn from(dto: GamepadConfigDto) -> Self {
+		Self {
+			home_button: dto.home_button.into(),
+		}
+	}
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, Type)]
+pub struct ControlStreamConfigDto {
+	pub port: u16,
+	pub gamepad: GamepadConfigDto,
+}
+
+impl From<&ControlStreamConfig> for ControlStreamConfigDto {
+	fn from(config: &ControlStreamConfig) -> Self {
+		Self {
+			port: config.port,
+			gamepad: (&config.gamepad).into(),
+		}
+	}
+}
+
+impl From<ControlStreamConfigDto> for ControlStreamConfig {
+	fn from(dto: ControlStreamConfigDto) -> Self {
+		Self {
+			port: dto.port,
+			gamepad: dto.gamepad.into(),
+		}
+	}
+}
+
+/// A candidate config to diff against the currently-active one -- see
+/// `crate::session::reconfigure::ReconfigurableConfig`.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, Type)]
+pub struct ReconfigurableConfigDto {
+	pub address: String,
+	pub stream_timeout: u64,
+	pub compositor: CompositorConfigDto,
+	pub video: VideoStreamConfigDto,
+	pub audio: AudioStreamConfigDto,
+	pub control: ControlStreamConfigDto,
+}
+
+impl TryFrom<ReconfigurableConfigDto> for ReconfigurableConfig {
+	type Error = SessionError;
+
+	fn try_from(dto: ReconfigurableConfigDto) -> Result<Self, Self::Error> {
+		Ok(Self {
+			address: dto.address,
+			stream_timeout: dto.stream_timeout,
+			compositor: dto.compositor.into(),
+			video: dto.video.try_into()?,
+			audio: dto.audio.into(),
+			control: dto.control.into(),
+		})
+	}
+}
+
+/// `ugs_interop::reconfigure::ConfigDiff` crosses as this Dto rather than deriving `Type`
+/// directly on the domain struct, per the module docs (dbus.rs is the only place that knows
+/// about the D-Bus transport).
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, Type)]
+pub struct ConfigDiffDto {
+	pub stream_changed: bool,
+	pub compositor_changed: bool,
+}
+
+impl From<ConfigDiff> for ConfigDiffDto {
+	fn from(diff: ConfigDiff) -> Self {
+		Self {
+			stream_changed: diff.stream_changed,
+			compositor_changed: diff.compositor_changed,
+		}
+	}
+}
+
+/// `ugs_interop::reconfigure::ReconfigureOutcome` crosses as its `u8` wire representation: 0 =
+/// `AppliedHot`, 1 = `EncoderRebuilt`, 2 = `SessionRestartRequired`.
+fn reconfigure_outcome_to_u8(outcome: ReconfigureOutcome) -> u8 {
+	match outcome {
+		ReconfigureOutcome::AppliedHot => 0,
+		ReconfigureOutcome::EncoderRebuilt => 1,
+		ReconfigureOutcome::SessionRestartRequired => 2,
+	}
+}
+
 /// D-Bus-facing wrapper around `SessionManager`, exposed as `org.moonshine.Backend`.
 pub struct BackendService {
 	session_manager: SessionManager,
@@ -361,5 +632,15 @@ impl BackendService {
 			Some(context) => (true, session_context_to_dto(&context)),
 			None => (false, SessionContextDto::default()),
 		}
+	}
+
+	/// Classify which action tier applying `candidate` would require, without applying
+	/// anything. Returns `(diff, outcome)`: `diff` breaks the classification down by
+	/// section (useful for a caller to explain the change to a user, e.g. in a preview
+	/// UI), `outcome` is the single most-severe tier `diff` resolves to.
+	async fn reconfigure(&self, candidate: ReconfigurableConfigDto) -> Result<(ConfigDiffDto, u8), SessionError> {
+		let candidate: ReconfigurableConfig = candidate.try_into()?;
+		let diff = self.session_manager.diff_config(&candidate).await;
+		Ok((diff.into(), reconfigure_outcome_to_u8(diff.outcome())))
 	}
 }

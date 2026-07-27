@@ -18,7 +18,7 @@ use pipeline::VideoPipeline;
 use shard_batch::ShardBatch;
 
 /// Configuration for the video stream.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct VideoStreamConfig {
 	/// Port to use for streaming video data.

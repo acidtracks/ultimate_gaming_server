@@ -20,7 +20,7 @@ mod encoder;
 mod pulse_server;
 
 /// Configuration for the audio stream.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct AudioStreamConfig {
 	/// Port to use for streaming audio data.

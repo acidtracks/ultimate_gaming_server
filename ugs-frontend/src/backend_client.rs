@@ -2,6 +2,7 @@
 //! `ugs-backend` exposes (see `ugs_backend::dbus`).
 
 use ugs_backend::dbus::{AudioStreamContextDto, OBJECT_PATH, SERVICE_NAME};
+use ugs_backend::dbus::{ConfigDiffDto, ReconfigurableConfigDto};
 use ugs_backend::dbus::{SessionContextDto, SessionKeyDataDto, VideoStreamContextDto};
 
 #[zbus::proxy(
@@ -28,6 +29,12 @@ pub trait Backend {
 	/// Returns `(true, context)` if a session exists, or `(false, _)` otherwise — see
 	/// `ugs_backend::dbus`'s `get_session_context` docs for why there's a leading `bool`.
 	async fn get_session_context(&self) -> zbus::Result<(bool, SessionContextDto)>;
+
+	/// Classify which action tier applying `candidate` would require, without applying
+	/// anything. Returns `(diff, outcome)` -- see `ugs_backend::dbus`'s `reconfigure` docs.
+	/// `outcome` is `ugs_interop::reconfigure::ReconfigureOutcome`'s wire representation: 0 =
+	/// `AppliedHot`, 1 = `EncoderRebuilt`, 2 = `SessionRestartRequired`.
+	async fn reconfigure(&self, candidate: ReconfigurableConfigDto) -> zbus::Result<(ConfigDiffDto, u8)>;
 }
 
 /// Connect to the backend's D-Bus service on the session bus.
