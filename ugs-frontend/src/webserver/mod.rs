@@ -34,6 +34,7 @@ use ugs_backend::ShutdownReason;
 
 use self::pairing::handle_pair_request;
 
+mod config;
 mod pairing;
 
 /// Configuration for the embedded webserver.
@@ -103,6 +104,9 @@ pub struct Webserver {
 	server_certs: String,
 	hdr_supported: bool,
 	shutdown: ShutdownManager<ShutdownReason>,
+	/// Path to the shared `config.toml` -- see `crate::webserver::config`'s reconfiguration
+	/// endpoints, the only thing here that writes it.
+	config_path: PathBuf,
 }
 
 impl Webserver {
@@ -120,6 +124,7 @@ impl Webserver {
 		client_manager: ClientManager,
 		backend: BackendProxy<'static>,
 		shutdown: ShutdownManager<ShutdownReason>,
+		config_path: PathBuf,
 	) -> Result<Self, ()> {
 		// Gate HDR advertisement on both the config flag and a runtime GPU capability probe
 		// (10-bit or FP16 render formats) — both checked backend-side, over `GetCapabilities()`.
@@ -139,6 +144,7 @@ impl Webserver {
 			server_certs,
 			hdr_supported,
 			shutdown: shutdown.clone(),
+			config_path,
 		};
 
 		// Run HTTP webserver.
@@ -393,6 +399,18 @@ impl Webserver {
 						return Ok(resp);
 					}
 					self.cancel().await
+				},
+				(&Method::POST, "/config/preview") => {
+					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
+						return Ok(resp);
+					}
+					self.config_preview(request).await
+				},
+				(&Method::POST, "/config/confirm") => {
+					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
+						return Ok(resp);
+					}
+					self.config_confirm(request, params).await
 				},
 				(method, uri) => {
 					tracing::warn!("Unhandled {method} request with URI '{uri}'");

@@ -3,6 +3,7 @@
 
 pub mod backend_client;
 pub mod clients;
+pub mod config_file;
 pub mod discovery;
 pub mod rtsp;
 pub(crate) mod state;

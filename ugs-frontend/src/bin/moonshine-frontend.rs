@@ -5,7 +5,7 @@
 //! touches the compositor/session state machine.
 
 use std::io::IsTerminal;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use async_shutdown::ShutdownManager;
@@ -75,9 +75,8 @@ impl Default for Config {
 }
 
 impl Config {
-	fn load(path: &PathBuf) -> Result<Self, ()> {
-		let contents = std::fs::read_to_string(path)
-			.map_err(|e| tracing::error!("Failed to read configuration file {}: {e}", path.display()))?;
+	fn load(path: &Path) -> Result<Self, ()> {
+		let contents = ugs_frontend::config_file::read_with_fallback(path).map_err(|e| tracing::error!("{e}"))?;
 		let mut config: Config =
 			toml::from_str(&contents).map_err(|e| tracing::error!("Failed to parse configuration file: {e}"))?;
 
@@ -158,6 +157,7 @@ async fn main() -> Result<(), ()> {
 		client_manager,
 		backend,
 		shutdown.clone(),
+		args.config.clone(),
 	)
 	.await?;
 

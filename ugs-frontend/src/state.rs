@@ -78,11 +78,10 @@ impl PersistentState {
 			.ok_or_else(|| tracing::warn!("Failed to get state dir for file {:?}", self.path))?;
 		std::fs::create_dir_all(parent_dir).map_err(|e| tracing::warn!("Failed to create state dir: {e}"))?;
 
-		std::fs::write(
-			&self.path,
-			toml::to_string_pretty(&*data).map_err(|e| tracing::warn!("Failed to serialize state: {e}"))?,
-		)
-		.map_err(|e| tracing::warn!("Failed to save state file: {e}"))
+		let serialized =
+			toml::to_string_pretty(&*data).map_err(|e| tracing::warn!("Failed to serialize state: {e}"))?;
+		crate::config_file::atomic_write(&self.path, &serialized)
+			.map_err(|e| tracing::warn!("Failed to save state file: {e}"))
 	}
 
 	pub(crate) fn has_client(&self, client: String) -> Result<bool, ()> {
