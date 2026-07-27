@@ -1,0 +1,15 @@
+[package]
+name = "moonshine-apps"
+version.workspace = true
+edition = "2021"
+
+[dependencies]
+serde = { version = "1.0.228", features = ["derive"] }
+shellexpand = "3.1.2"
+shlex = "2.0.1"
+steamlocate = "2.1.0"
+tracing = "0.1.44"
+walkdir = "2.5.0"
+
+[dev-dependencies]
+tempfile = "3.27.0"

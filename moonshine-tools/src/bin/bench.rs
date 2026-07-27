@@ -2,24 +2,25 @@ use std::time::{Duration, Instant};
 
 use async_shutdown::ShutdownManager;
 use clap::Parser;
-use moonshine_core::config::ApplicationConfig;
-use moonshine_core::session::compositor::CompositorConfig;
-use moonshine_core::session::manager::SessionManager;
-use moonshine_core::session::stream::audio::AudioChannels;
-use moonshine_core::session::stream::audio::AudioConfig;
-use moonshine_core::session::stream::audio::AudioStreamConfig;
-use moonshine_core::session::stream::audio::AudioStreamContext;
-use moonshine_core::session::stream::control::ControlStreamConfig;
-use moonshine_core::session::stream::video::FrameStats;
-use moonshine_core::session::stream::video::VideoChromaSampling;
-use moonshine_core::session::stream::video::VideoDynamicRange;
-use moonshine_core::session::stream::video::VideoFormat;
-use moonshine_core::session::stream::video::VideoStreamConfig;
-use moonshine_core::session::stream::video::VideoStreamContext;
-use moonshine_core::session::SessionContext;
-use moonshine_core::session::SessionKeyData;
-use moonshine_core::session::SessionKeys;
-use moonshine_core::ShutdownReason;
+use moonshine_apps::ApplicationConfig;
+use moonshine_backend::session::compositor::CompositorConfig;
+use moonshine_backend::session::manager::SessionManager;
+use moonshine_backend::session::stream::audio::AudioChannels;
+use moonshine_backend::session::stream::audio::AudioConfig;
+use moonshine_backend::session::stream::audio::AudioStreamConfig;
+use moonshine_backend::session::stream::audio::AudioStreamContext;
+use moonshine_backend::session::stream::control::ControlStreamConfig;
+use moonshine_backend::session::stream::video::FrameStats;
+use moonshine_backend::session::stream::video::VideoChromaSampling;
+use moonshine_backend::session::stream::video::VideoDynamicRange;
+use moonshine_backend::session::stream::video::VideoEncoderBackend;
+use moonshine_backend::session::stream::video::VideoFormat;
+use moonshine_backend::session::stream::video::VideoStreamConfig;
+use moonshine_backend::session::stream::video::VideoStreamContext;
+use moonshine_backend::session::SessionContext;
+use moonshine_backend::session::SessionKeyData;
+use moonshine_backend::session::SessionKeys;
+use moonshine_backend::ShutdownReason;
 use tokio::signal;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
@@ -44,6 +45,12 @@ struct Args {
 	/// Video codec.
 	#[arg(long, default_value = "h264", value_parser = ["h264", "hevc", "av1"])]
 	codec: String,
+
+	/// Video encoder backend to benchmark. `auto` picks NVENC if available, else Vulkan Video
+	/// Encode — the same auto-detection the live services use. `vulkan`/`nvenc` force one
+	/// backend, failing if it isn't available, so the two can be compared head-to-head.
+	#[arg(long, default_value = "auto", value_parser = ["auto", "vulkan", "nvenc"])]
+	encoder: String,
 
 	/// Seconds to run before stopping (0 = run until Ctrl+C).
 	#[arg(long, default_value_t = 0)]
@@ -77,6 +84,15 @@ fn parse_codec(s: &str) -> VideoFormat {
 		"h264" => VideoFormat::H264,
 		"hevc" => VideoFormat::Hevc,
 		"av1" => VideoFormat::Av1,
+		_ => unreachable!(),
+	}
+}
+
+fn parse_encoder(s: &str) -> VideoEncoderBackend {
+	match s {
+		"auto" => VideoEncoderBackend::Auto,
+		"vulkan" => VideoEncoderBackend::Vulkan,
+		"nvenc" => VideoEncoderBackend::Nvenc,
 		_ => unreachable!(),
 	}
 }
@@ -219,6 +235,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 		std::process::exit(1);
 	});
 	let video_format = parse_codec(&args.codec);
+	let encoder_backend = parse_encoder(&args.encoder);
 
 	tracing::info!("Starting Moonshine benchmark");
 	tracing::info!("  command:    {}", args.command.join(" "));
@@ -226,6 +243,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 	tracing::info!("  fps:        {}", args.fps);
 	tracing::info!("  bitrate:    {} bps", args.bitrate);
 	tracing::info!("  codec:      {}", args.codec);
+	tracing::info!("  encoder:    {}", args.encoder);
 	tracing::info!("  hdr:        {}", args.hdr);
 	let duration_str = if args.duration == 0 {
 		"infinite".to_string()
@@ -238,7 +256,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let shutdown = ShutdownManager::<ShutdownReason>::new();
 	let session_manager = SessionManager::new(
 		CompositorConfig::default(),
-		VideoStreamConfig::default(),
+		VideoStreamConfig {
+			encoder: encoder_backend,
+			..Default::default()
+		},
 		AudioStreamConfig { port: 0 },
 		ControlStreamConfig {
 			port: 0,

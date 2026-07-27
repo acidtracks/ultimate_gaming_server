@@ -1,0 +1,62 @@
+//! D-Bus client stub for `org.moonshine.Backend`, generated from the same interface shape
+//! `moonshine-backend` exposes (see `moonshine_backend::dbus`).
+
+use moonshine_backend::dbus::{AudioStreamContextDto, OBJECT_PATH, SERVICE_NAME};
+use moonshine_backend::dbus::{SessionContextDto, SessionKeyDataDto, VideoStreamContextDto};
+
+#[zbus::proxy(
+	interface = "org.moonshine.Backend",
+	default_service = "org.moonshine.Backend",
+	default_path = "/org/moonshine/Backend"
+)]
+pub trait Backend {
+	/// Whether the backend's GPU supports HDR-capable render formats.
+	async fn get_capabilities(&self) -> zbus::Result<bool>;
+
+	async fn initialize_session(&self, context: SessionContextDto) -> zbus::Result<()>;
+
+	async fn launch_session(&self) -> zbus::Result<()>;
+
+	async fn set_stream_context(&self, video: VideoStreamContextDto, audio: AudioStreamContextDto) -> zbus::Result<()>;
+
+	async fn start_session(&self) -> zbus::Result<()>;
+
+	async fn stop_session(&self) -> zbus::Result<()>;
+
+	async fn update_keys(&self, keys: SessionKeyDataDto) -> zbus::Result<()>;
+
+	/// Returns `(true, context)` if a session exists, or `(false, _)` otherwise — see
+	/// `moonshine_backend::dbus`'s `get_session_context` docs for why there's a leading `bool`.
+	async fn get_session_context(&self) -> zbus::Result<(bool, SessionContextDto)>;
+}
+
+/// Connect to the backend's D-Bus service on the session bus.
+///
+/// Retries with backoff since the backend may still be starting up its GPU/compositor probe when
+/// the frontend comes up (see the `moonshine-frontend@.service` unit's `After=`/`Wants=` on
+/// `moonshine-backend@.service`, which orders startup but doesn't guarantee the D-Bus name is
+/// already registered by the time systemd considers the backend unit "started").
+pub async fn connect(retry_interval: std::time::Duration, max_attempts: u32) -> Result<BackendProxy<'static>, ()> {
+	let connection = zbus::Connection::session()
+		.await
+		.map_err(|e| tracing::error!("Failed to connect to D-Bus session bus: {e}"))?;
+
+	let mut attempt = 0;
+	loop {
+		attempt += 1;
+		match BackendProxy::new(&connection).await {
+			Ok(proxy) => return Ok(proxy),
+			Err(e) if attempt >= max_attempts => {
+				tracing::error!("Failed to reach {SERVICE_NAME} at {OBJECT_PATH} after {attempt} attempts: {e}");
+				return Err(());
+			},
+			Err(e) => {
+				tracing::warn!(
+					"Backend not reachable yet ({e}), retrying in {:?} (attempt {attempt}/{max_attempts})",
+					retry_interval
+				);
+				tokio::time::sleep(retry_interval).await;
+			},
+		}
+	}
+}

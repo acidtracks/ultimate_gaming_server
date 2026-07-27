@@ -1,0 +1,17 @@
+[Unit]
+Description=Moonshine frontend — GameStream network API (pairing, RTSP, mDNS).
+# Ordering only — moonshine-frontend retries its D-Bus connection to org.moonshine.Backend
+# on startup (see moonshine-frontend's backend_client::connect), so it tolerates the backend
+# still being mid-startup (GPU/compositor probe) even once systemd considers this unit active.
+After=moonshine-backend@%i.service
+Wants=moonshine-backend@%i.service
+
+[Service]
+User=%i
+Group=%i
+ExecStart=/usr/bin/start-moonshine.sh /usr/bin/moonshine-frontend /home/%i/.config/moonshine/config.toml
+Environment=MOONSHINE_LOG=moonshine_frontend=info
+Restart=always
+
+[Install]
+WantedBy=default.target

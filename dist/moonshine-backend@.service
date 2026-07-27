@@ -1,0 +1,18 @@
+[Unit]
+Description=Moonshine backend — streaming engine (compositor, session, video/audio pipelines).
+
+[Service]
+User=%i
+Group=%i
+SupplementaryGroups=input
+ExecStart=/usr/bin/start-moonshine.sh /usr/bin/moonshine-backend /home/%i/.config/moonshine/config.toml
+Environment=MOONSHINE_LOG=moonshine_backend=info
+Restart=always
+DeviceAllow=/dev/uinput rw
+DeviceAllow=/dev/uhid rw
+DeviceAllow=char-drm rw
+DeviceAllow=char-nvidia rw
+DeviceAllow=char-nvidia-uvm rw
+
+[Install]
+WantedBy=default.target

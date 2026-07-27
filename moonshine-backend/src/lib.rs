@@ -1,0 +1,23 @@
+// TODO: Remove this when a proper error type is implemented for all functions that return `Result<(), ()>`.
+#![allow(clippy::result_unit_err)]
+
+mod crypto;
+pub mod dbus;
+pub mod session;
+
+/// Reasons for initiating a global shutdown.
+///
+/// Used as the type parameter for `ShutdownManager<ShutdownReason>`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShutdownReason {
+	/// Application quit signal (Ctrl+C or SIGTERM).
+	AppQuit = 1,
+	/// HTTP webserver is shutting down.
+	HttpShutdown = 2,
+	/// HTTPS webserver is shutting down.
+	HttpsShutdown = 3,
+	/// RTSP server is shutting down.
+	RtspShutdown = 4,
+	/// Session manager guard token (trigger_shutdown_token, not a shutdown trigger).
+	SessionManagerShutdown = 5,
+}

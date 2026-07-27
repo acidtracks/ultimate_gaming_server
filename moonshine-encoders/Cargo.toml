@@ -1,0 +1,20 @@
+[package]
+name = "moonshine-encoders"
+version.workspace = true
+edition = "2021"
+
+[dependencies]
+ash = { git = "https://github.com/ash-rs/ash", rev = "55dd56906bbb5760e9e9e6c56f45be67f67e0649" }
+libc = "0.2.186"
+pixelforge = { path = "../pixelforge", features = ["dmabuf"] }
+rusty_ffmpeg = { version = "0.17", features = ["link_system_ffmpeg", "ffmpeg8_1"] }
+serde = { version = "1.0.228", features = ["derive"] }
+tracing = "0.1.44"
+
+[build-dependencies]
+bindgen = "0.72"
+pkg-config = "0.3"
+
+[dev-dependencies]
+drm-fourcc = "2.2.0"
+gbm = "0.18.0"

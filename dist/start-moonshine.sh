@@ -2,12 +2,14 @@
 #
 # Moonshine systemd service startup script
 #
-# This script sets up the required environment variables before launching moonshine.
-# It's designed to work with systemd template services (moonshine@.service) where
-# the service runs as the target user via the User= directive.
+# This script sets up the required environment variables before launching either the
+# moonshine-backend or moonshine-frontend binary. It's designed to work with systemd template
+# services (moonshine-backend@.service, moonshine-frontend@.service) where the service runs as
+# the target user via the User= directive.
 #
-# Usage: start-moonshine.sh [moonshine arguments...]
-#   All arguments are passed directly to moonshine.
+# Usage: start-moonshine.sh <binary> [binary arguments...]
+#   e.g. start-moonshine.sh /usr/bin/moonshine-backend /home/user/.config/moonshine/config.toml
+#   The binary path and all arguments after it are passed through unchanged.
 #
 # The script sets:
 # - XDG_RUNTIME_DIR: Required for Wayland socket creation and systemd-run --user.
@@ -56,9 +58,9 @@ fi
 # Log environment for debugging.
 echo "Moonshine starting with:" >&2
 echo "  User: $USERNAME (UID $USER_UID)" >&2
-echo "  Arguments: $*" >&2
+echo "  Binary + arguments: $*" >&2
 echo "  XDG_RUNTIME_DIR: $XDG_RUNTIME_DIR" >&2
 echo "  DBUS_SESSION_BUS_ADDRESS: $DBUS_SESSION_BUS_ADDRESS" >&2
 
-# Execute moonshine with all arguments and environment variables preserved.
-exec /usr/bin/moonshine "$@"
+# Execute the requested binary ($1) with its arguments, environment preserved.
+exec "$@"
