@@ -1,5 +1,5 @@
 //! D-Bus service boundary (`org.moonshine.Backend`) exposing `SessionManager` to
-//! `moonshine-frontend`.
+//! `ugs-frontend`.
 //!
 //! The wire types here (`*Dto`) exist because the in-process domain types either use
 //! architecture-dependent sizes zvariant can't represent (`usize`), non-serializable handles

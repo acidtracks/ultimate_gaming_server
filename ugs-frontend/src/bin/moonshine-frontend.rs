@@ -1,4 +1,4 @@
-//! `moonshine-frontend` — the GameStream network-facing service.
+//! `ugs-frontend` — the GameStream network-facing service.
 //!
 //! Owns pairing, the HTTP(S) GameStream API, RTSP negotiation, and mDNS advertisement. Talks to
 //! `ugs-backend` over `org.moonshine.Backend` on the D-Bus session bus for everything that
@@ -18,14 +18,14 @@ use tracing_subscriber::EnvFilter;
 use ugs_apps::ApplicationConfig;
 use ugs_apps::ApplicationScannerConfig;
 
-use moonshine_frontend::backend_client;
-use moonshine_frontend::clients::ClientManager;
-use moonshine_frontend::discovery::MdnsDiscovery;
-use moonshine_frontend::rtsp::RtspServer;
-use moonshine_frontend::tls;
-use moonshine_frontend::webserver::{Webserver, WebserverConfig};
 use ugs_backend::session::stream::StreamConfig;
 use ugs_backend::ShutdownReason;
+use ugs_frontend::backend_client;
+use ugs_frontend::clients::ClientManager;
+use ugs_frontend::discovery::MdnsDiscovery;
+use ugs_frontend::rtsp::RtspServer;
+use ugs_frontend::tls;
+use ugs_frontend::webserver::{Webserver, WebserverConfig};
 
 /// How long to wait between retries while the backend's D-Bus name isn't reachable yet.
 const BACKEND_CONNECT_RETRY_INTERVAL: Duration = Duration::from_secs(1);

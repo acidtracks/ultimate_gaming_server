@@ -1,9 +1,12 @@
 [package]
-name = "moonshine-frontend"
+name = "ugs-frontend"
 version.workspace = true
 edition = "2021"
 
 [[bin]]
+# Kept as the pre-rename name deliberately: dist/moonshine-frontend@.service
+# and the mDNS-advertised hostname still assume this binary filename until
+# the deployment-surface rebrand (a later phase).
 name = "moonshine-frontend"
 path = "src/bin/moonshine-frontend.rs"
 

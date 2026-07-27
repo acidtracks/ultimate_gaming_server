@@ -1,7 +1,7 @@
 //! `ugs-backend` — the streaming engine service.
 //!
 //! Owns the compositor, session state machine, and video/audio/control pipelines. Exposes
-//! `org.moonshine.Backend` on the D-Bus session bus for `moonshine-frontend` to drive.
+//! `org.moonshine.Backend` on the D-Bus session bus for `ugs-frontend` to drive.
 
 use std::io::IsTerminal;
 use std::path::PathBuf;
@@ -23,7 +23,7 @@ use ugs_backend::ShutdownReason;
 #[derive(Parser, Debug)]
 #[clap(version)]
 struct Args {
-	/// Path to the configuration file (shared with `moonshine-frontend` — each service reads
+	/// Path to the configuration file (shared with `ugs-frontend` — each service reads
 	/// only the sections it needs and ignores the rest).
 	config: PathBuf,
 }

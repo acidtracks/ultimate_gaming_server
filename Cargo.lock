@@ -2482,49 +2482,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "moonshine-frontend"
-version = "0.12.0"
-dependencies = [
- "aes 0.9.1",
- "async-shutdown",
- "aws-lc-rs",
- "clap",
- "dirs",
- "gethostname",
- "hex",
- "http-body-util",
- "hyper",
- "hyper-util",
- "image",
- "mdns-sd",
- "network-interface",
- "notify-rust",
- "open",
- "pkcs8 0.11.0",
- "rcgen",
- "rsa",
- "rtsp-types",
- "rustls",
- "rustls-pemfile",
- "sdp-types",
- "serde",
- "sha2 0.11.0",
- "shellexpand",
- "socket2 0.6.4",
- "tokio",
- "tokio-rustls",
- "toml",
- "tracing",
- "tracing-subscriber",
- "ugs-apps",
- "ugs-backend",
- "url",
- "uuid",
- "x509-parser",
- "zbus",
-]
-
-[[package]]
 name = "moonshine-tools"
 version = "0.12.0"
 dependencies = [
@@ -4252,6 +4209,49 @@ dependencies = [
  "serde",
  "tracing",
  "ugs-interop",
+]
+
+[[package]]
+name = "ugs-frontend"
+version = "0.12.0"
+dependencies = [
+ "aes 0.9.1",
+ "async-shutdown",
+ "aws-lc-rs",
+ "clap",
+ "dirs",
+ "gethostname",
+ "hex",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "image",
+ "mdns-sd",
+ "network-interface",
+ "notify-rust",
+ "open",
+ "pkcs8 0.11.0",
+ "rcgen",
+ "rsa",
+ "rtsp-types",
+ "rustls",
+ "rustls-pemfile",
+ "sdp-types",
+ "serde",
+ "sha2 0.11.0",
+ "shellexpand",
+ "socket2 0.6.4",
+ "tokio",
+ "tokio-rustls",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "ugs-apps",
+ "ugs-backend",
+ "url",
+ "uuid",
+ "x509-parser",
+ "zbus",
 ]
 
 [[package]]
