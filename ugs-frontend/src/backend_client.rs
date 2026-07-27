@@ -40,8 +40,8 @@ pub trait Backend {
 /// Connect to the backend's D-Bus service on the session bus.
 ///
 /// Retries with backoff since the backend may still be starting up its GPU/compositor probe when
-/// the frontend comes up (see the `moonshine-frontend@.service` unit's `After=`/`Wants=` on
-/// `moonshine-backend@.service`, which orders startup but doesn't guarantee the D-Bus name is
+/// the frontend comes up (see the `ugs-frontend@.service` unit's `After=`/`Wants=` on
+/// `ugs-backend@.service`, which orders startup but doesn't guarantee the D-Bus name is
 /// already registered by the time systemd considers the backend unit "started").
 pub async fn connect(retry_interval: std::time::Duration, max_attempts: u32) -> Result<BackendProxy<'static>, ()> {
 	let connection = zbus::Connection::session()

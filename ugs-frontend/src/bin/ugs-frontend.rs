@@ -130,9 +130,9 @@ async fn main() -> Result<(), ()> {
 
 	let (cert, pkey) = tls::load_or_create_certificate(&config.webserver)?;
 
-	tracing::info!("Connecting to moonshine-backend...");
+	tracing::info!("Connecting to ugs-backend...");
 	let backend = backend_client::connect(BACKEND_CONNECT_RETRY_INTERVAL, BACKEND_CONNECT_MAX_ATTEMPTS).await?;
-	tracing::info!("Connected to moonshine-backend.");
+	tracing::info!("Connected to ugs-backend.");
 
 	let client_manager = ClientManager::new(cert.clone(), pkey.clone())?;
 

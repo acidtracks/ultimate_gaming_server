@@ -25,7 +25,7 @@ use ugs_backend::session::SessionKeys;
 use ugs_backend::ShutdownReason;
 
 #[derive(Parser, Debug)]
-#[command(name = "moonshine-bench", about = "Benchmark Moonshine's encoding pipeline")]
+#[command(name = "ugs-bench", about = "Benchmark Moonshine's encoding pipeline")]
 struct Args {
 	/// Command to run (application to spawn).
 	command: Vec<String>,
@@ -226,7 +226,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let args = Args::parse();
 
 	if args.command.is_empty() {
-		tracing::error!("No command provided. Usage: moonshine-bench [OPTIONS] <COMMAND>");
+		tracing::error!("No command provided. Usage: ugs-bench [OPTIONS] <COMMAND>");
 		std::process::exit(1);
 	}
 
