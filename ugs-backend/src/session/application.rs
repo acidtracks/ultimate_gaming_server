@@ -146,8 +146,8 @@ fn make_envs(context: &ApplicationContext) -> Result<Vec<String>, ()> {
 		format!("DISPLAY=:{}", context.xdisplay),
 		format!("WAYLAND_DISPLAY={}", context.wayland_display),
 		format!("MOONSHINE_WAYLAND_DISPLAY={}", context.wayland_display),
-		// Activate the moonshine WSI Vulkan layer.
-		"ENABLE_MOONSHINE_WSI=1".to_string(),
+		// Activate the ugs-wsi Vulkan layer.
+		"ENABLE_UGS_WSI=1".to_string(),
 	];
 
 	if context.hdr {
@@ -155,7 +155,7 @@ fn make_envs(context: &ApplicationContext) -> Result<Vec<String>, ()> {
 		// Without it, both DX11 (DXVK) and DX12 (vkd3d-proton via DXVK dxgi)
 		// games will not see HDR as available.
 		envs.push("DXVK_HDR=1".to_string());
-		// Signal HDR mode to the moonshine-wsi layer so it can advertise HDR
+		// Signal HDR mode to the ugs-wsi layer so it can advertise HDR
 		// surface formats correctly (the factory global is always present for
 		// SDR sessions too, so we need an explicit capability signal).
 		envs.push("MOONSHINE_HDR=1".to_string());

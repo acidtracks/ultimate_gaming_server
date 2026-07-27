@@ -3,12 +3,12 @@
 # Moonshine systemd service startup script
 #
 # This script sets up the required environment variables before launching either the
-# moonshine-backend or moonshine-frontend binary. It's designed to work with systemd template
-# services (moonshine-backend@.service, moonshine-frontend@.service) where the service runs as
+# ugs-backend or ugs-frontend binary. It's designed to work with systemd template
+# services (ugs-backend@.service, ugs-frontend@.service) where the service runs as
 # the target user via the User= directive.
 #
-# Usage: start-moonshine.sh <binary> [binary arguments...]
-#   e.g. start-moonshine.sh /usr/bin/moonshine-backend /home/user/.config/moonshine/config.toml
+# Usage: start-ugs.sh <binary> [binary arguments...]
+#   e.g. start-ugs.sh /usr/bin/ugs-backend /home/user/.config/moonshine/config.toml
 #   The binary path and all arguments after it are passed through unchanged.
 #
 # The script sets:

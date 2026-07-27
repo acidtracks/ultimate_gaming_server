@@ -6,7 +6,7 @@
 //!
 //! # Activation
 //!
-//! The implicit layer is enabled when `ENABLE_MOONSHINE_WSI=1` is set in the
+//! The implicit layer is enabled when `ENABLE_UGS_WSI=1` is set in the
 //! process environment, matching the `enable_environment` entry in the layer's
 //! JSON manifest.
 //!
@@ -85,8 +85,8 @@ pub unsafe extern "C" fn vkNegotiateLoaderLayerInterfaceVersion(
 	}
 
 	if version_struct.loader_layer_interface_version >= 2 {
-		version_struct.pfn_get_instance_proc_addr = Some(moonshine_vk_get_instance_proc_addr);
-		version_struct.pfn_get_device_proc_addr = Some(moonshine_vk_get_device_proc_addr);
+		version_struct.pfn_get_instance_proc_addr = Some(ugs_vk_get_instance_proc_addr);
+		version_struct.pfn_get_device_proc_addr = Some(ugs_vk_get_device_proc_addr);
 		version_struct.pfn_get_physical_device_proc_addr = None;
 	}
 
@@ -97,7 +97,7 @@ pub unsafe extern "C" fn vkNegotiateLoaderLayerInterfaceVersion(
 /// functions this layer intercepts; returns `None` for all others so the
 /// loader chains to the next layer/driver.
 #[no_mangle]
-pub unsafe extern "C" fn moonshine_vk_get_instance_proc_addr(
+pub unsafe extern "C" fn ugs_vk_get_instance_proc_addr(
 	instance: VkInstance,
 	p_name: *const std::ffi::c_char,
 ) -> PFN_vkVoidFunction {
@@ -119,7 +119,7 @@ pub unsafe extern "C" fn moonshine_vk_get_instance_proc_addr(
 			return Some(std::mem::transmute::<
 				unsafe extern "C" fn(VkInstance, *const std::ffi::c_char) -> PFN_vkVoidFunction,
 				_,
-			>(moonshine_vk_get_instance_proc_addr));
+			>(ugs_vk_get_instance_proc_addr));
 		},
 		b"vkCreateInstance" => {
 			return Some(std::mem::transmute::<
@@ -161,7 +161,7 @@ pub unsafe extern "C" fn moonshine_vk_get_instance_proc_addr(
 
 /// The layer's `vkGetDeviceProcAddr`.
 #[no_mangle]
-pub unsafe extern "C" fn moonshine_vk_get_device_proc_addr(
+pub unsafe extern "C" fn ugs_vk_get_device_proc_addr(
 	device: VkDevice,
 	p_name: *const std::ffi::c_char,
 ) -> PFN_vkVoidFunction {
@@ -322,7 +322,7 @@ unsafe fn get_device_intercept(name: &std::ffi::CStr) -> PFN_vkVoidFunction {
 
 	intercept!(
 		b"vkGetDeviceProcAddr",
-		moonshine_vk_get_device_proc_addr,
+		ugs_vk_get_device_proc_addr,
 		unsafe extern "C" fn(VkDevice, *const std::ffi::c_char) -> PFN_vkVoidFunction
 	);
 	intercept!(
