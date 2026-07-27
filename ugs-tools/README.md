@@ -2,7 +2,7 @@
 
 Utilities for testing and benchmarking Moonshine.
 
-## moonshine-bench
+## ugs-bench
 
 Benchmarks Moonshine's video encoding pipeline by spawning an application inside a headless compositor, running the full encode path, and collecting per-frame timing statistics.
 
@@ -12,12 +12,12 @@ Benchmarks Moonshine's video encoding pipeline by spawning an application inside
 cargo build -p ugs-tools --release
 ```
 
-The binary will be at `target/release/moonshine-bench`.
+The binary will be at `target/release/ugs-bench`.
 
 ### Usage
 
 ```
-moonshine-bench [OPTIONS] <COMMAND>
+ugs-bench [OPTIONS] <COMMAND>
 ```
 
 `<COMMAND>` is the application to run inside the compositor. A good test target is `/usr/bin/vkcube` (from `vulkan-tools`), which renders an animated rotating cube.
@@ -40,31 +40,31 @@ moonshine-bench [OPTIONS] <COMMAND>
 Run a quick H.264 benchmark at 1080p60 for 30 seconds:
 
 ```bash
-moonshine-bench --duration 30 --codec h264 /usr/bin/vkcube
+ugs-bench --duration 30 --codec h264 /usr/bin/vkcube
 ```
 
 Compare AV1 encoding at 4K:
 
 ```bash
-moonshine-bench --resolution 3840x2160 --codec av1 --bitrate 50000000 --duration 60 /usr/bin/vkcube
+ugs-bench --resolution 3840x2160 --codec av1 --bitrate 50000000 --duration 60 /usr/bin/vkcube
 ```
 
 Run indefinitely until you press Ctrl+C:
 
 ```bash
-moonshine-bench /usr/bin/vkcube
+ugs-bench /usr/bin/vkcube
 ```
 
 Per-frame output (useful for latency analysis):
 
 ```bash
-moonshine-bench --verbose /usr/bin/vkcube
+ugs-bench --verbose /usr/bin/vkcube
 ```
 
 Filter logs via `MOONSHINE_LOG`:
 
 ```bash
-MOONSHINE_LOG=debug moonshine-bench --duration 10 /usr/bin/vkcube
+MOONSHINE_LOG=debug ugs-bench --duration 10 /usr/bin/vkcube
 ```
 
 ### Output
