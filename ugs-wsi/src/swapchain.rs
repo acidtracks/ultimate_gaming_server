@@ -3,7 +3,7 @@
 //! On `CreateSwapchainKHR`:
 //!  - Call the next layer/ICD first to get a valid swapchain handle.
 //!  - Look up the `SurfaceData` for the surface.
-//!  - Create a `moonshine_swapchain` protocol object via the factory.
+//!  - Create a `ugs_swapchain` protocol object via the factory.
 //!  - Send `swapchain_feedback` and `set_present_mode` to the compositor.
 //!  - For XWayland bypass: send `override_window_content` mapping the XCB window.
 //!  - Flush the Wayland connection.
@@ -193,7 +193,7 @@ pub unsafe extern "C" fn destroy_swapchain(
 ) {
 	crate::log_debug!("vkDestroySwapchainKHR");
 
-	// Drop the SwapchainData first; this Drops the MoonshineSwapchain proxy
+	// Drop the SwapchainData first; this Drops the UgsSwapchain proxy
 	// which sends the destructor to the compositor.
 	remove_swapchain(SwapchainKey::from_raw(swapchain.as_raw()));
 
@@ -483,7 +483,7 @@ pub unsafe extern "C" fn set_hdr_metadata(
 
 		let forwarded_to_compositor = if let Some(inst_key) = instance_key {
 			if let Some(arc) = get_wayland_connection(inst_key) {
-				// Look up the moonshine_swapchain protocol object and send metadata.
+				// Look up the ugs_swapchain protocol object and send metadata.
 				let has_compositor_swapchain = with_swapchain(sw_key, |sd| sd.ms_swapchain.is_some()).unwrap_or(false);
 				if has_compositor_swapchain {
 					with_swapchain(sw_key, |sd| {

@@ -1,6 +1,6 @@
 //! Compositor state and Smithay protocol handler implementations.
 //!
-//! `MoonshineCompositor` is the central state struct for the headless compositor.
+//! `UgsCompositor` is the central state struct for the headless compositor.
 //! All Smithay `delegate_*!` macros target this struct.
 
 use std::os::unix::io::AsRawFd;
@@ -189,13 +189,13 @@ impl From<PointerRenderElement<GlesRenderer>> for OutputRenderElements {
 	}
 }
 
-/// Central compositor state for Moonshine's headless compositor.
+/// Central compositor state for Ultimate Gaming Server's headless compositor.
 ///
 /// Runs on a dedicated calloop thread. All Smithay delegate_*! macros
 /// target this struct. No physical display — frames are rendered to
 /// GBM buffers and exported to the video encoder.
 #[allow(dead_code)]
-pub(crate) struct MoonshineCompositor {
+pub(crate) struct UgsCompositor {
 	// -- Wayland plumbing --
 	pub display_handle: DisplayHandle,
 	pub compositor_state: CompositorState,
@@ -414,7 +414,7 @@ impl ClientData for ClientState {
 	}
 }
 
-impl MoonshineCompositor {
+impl UgsCompositor {
 	/// Create a new compositor state.
 	#[allow(clippy::too_many_arguments)]
 	pub fn new(
@@ -469,7 +469,7 @@ impl MoonshineCompositor {
 		let mut space = Space::default();
 
 		// Create seat with keyboard and pointer.
-		let mut seat = seat_state.new_wl_seat(&display_handle, "moonshine");
+		let mut seat = seat_state.new_wl_seat(&display_handle, "ultimate-gaming-server");
 		seat.add_keyboard(xkb_config, 200, 25)
 			.expect("Failed to add keyboard to seat");
 		seat.add_pointer();
@@ -555,9 +555,9 @@ impl MoonshineCompositor {
 		};
 
 		// Register swapchain protocol globals for WSI layer support.
-		// Moonshine globals are always needed (for XWayland bypass, refresh_cycle, retire handling).
+		// The ugs_swapchain globals are always needed (for XWayland bypass, refresh_cycle, retire handling).
 		// Gamescope globals are gated on HDR to avoid advertising HDR capability on SDR sessions.
-		super::gamescope_swapchain::register_moonshine_globals(&display_handle);
+		super::gamescope_swapchain::register_ugs_globals(&display_handle);
 		if hdr {
 			super::gamescope_swapchain::register_gamescope_globals(&display_handle);
 		}
@@ -1119,10 +1119,10 @@ impl MoonshineCompositor {
 		true
 	}
 
-	/// Direct DMA-BUF scanout for the gamescope/moonshine override surface.
+	/// Direct DMA-BUF scanout for the gamescope/ugs override surface.
 	///
 	/// When the WSI layer has installed an override surface (gamescope_swapchain
-	/// or moonshine_swapchain protocol), the game's frames are committed to
+	/// or ugs_swapchain protocol), the game's frames are committed to
 	/// `self.override_surface` rather than to a space toplevel. Without this
 	/// path the compositor falls back to a GLES blit on the gfx queue, which
 	/// competes with the game's rendering at GPU saturation and inflates encode
@@ -1438,7 +1438,7 @@ impl MoonshineCompositor {
 		use smithay::xwayland::{XWayland, XWaylandEvent};
 
 		// Log XWayland stderr to a file for debugging.
-		let log_dir = std::env::temp_dir().join("moonshine");
+		let log_dir = std::env::temp_dir().join("ultimate-gaming-server");
 		let _ = std::fs::create_dir_all(&log_dir);
 		let xwayland_log_stderr = std::fs::File::create(log_dir.join("xwayland.log"))
 			.map(std::process::Stdio::from)
@@ -1476,7 +1476,7 @@ impl MoonshineCompositor {
 
 		let ret = self
 			.handle
-			.insert_source(xwayland, move |event, _, data: &mut MoonshineCompositor| match event {
+			.insert_source(xwayland, move |event, _, data: &mut UgsCompositor| match event {
 				XWaylandEvent::Ready {
 					x11_socket,
 					display_number,

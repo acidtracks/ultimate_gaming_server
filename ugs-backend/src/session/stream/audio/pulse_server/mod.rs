@@ -28,7 +28,7 @@ pub(crate) const CAPTURE_SAMPLE_RATE: u32 = 48000;
 /// For 5ms frames: 200 Hz; for 10ms frames: 100 Hz.
 const DEFAULT_CLOCK_RATE_HZ: u32 = 200;
 
-const SINK_NAME: &str = "moonshine";
+const SINK_NAME: &str = "ultimate_gaming_server";
 
 /// Pre-allocated zero-volume slice for muted streams (up to 8 channels).
 const ZERO_VOL: [f32; 8] = [0.0; 8];
@@ -200,15 +200,15 @@ impl PulseServer {
 
 		let mut dummy_sink = pulse::SinkInfo::new_dummy(1);
 		dummy_sink.name = sink_name.clone();
-		dummy_sink.description = Some(std::ffi::CString::new("Moonshine virtual output").unwrap());
+		dummy_sink.description = Some(std::ffi::CString::new("Ultimate Gaming Server virtual output").unwrap());
 		dummy_sink.sample_spec = capture_spec;
 		dummy_sink.channel_map = channel_map;
 		dummy_sink.cvolume = pulse::ChannelVolume::norm(channels);
 
 		let server_info = pulse::ServerInfo {
-			server_name: Some(std::ffi::CString::new("Moonshine").unwrap()),
+			server_name: Some(std::ffi::CString::new("Ultimate Gaming Server").unwrap()),
 			server_version: Some(std::ffi::CString::new(env!("CARGO_PKG_VERSION")).unwrap()),
-			host_name: Some(std::ffi::CString::new("moonshine").unwrap()),
+			host_name: Some(std::ffi::CString::new("ultimate-gaming-server").unwrap()),
 			default_sink_name: Some(sink_name.clone()),
 			default_source_name: Some(sink_name),
 			sample_spec: capture_spec,

@@ -332,7 +332,7 @@ fn load_private_key(path: &Path) -> Result<PrivateKeyDer<'static>, ()> {
 ///
 /// Creates a 2048-bit RSA key pair and a self-signed X.509 certificate valid for
 /// 10 years. The certificate includes the following properties:
-/// - Common Name: "Moonshine"
+/// - Common Name: "Ultimate Gaming Server"
 /// - CA constraint: unconstrained (can sign other certificates)
 /// - Key usages: digital signature, key encipherment, key agreement
 /// - Serial number: random 64-bit value
@@ -348,7 +348,7 @@ pub(crate) fn create_certificate() -> Result<(String, String), Box<dyn std::erro
 	params.serial_number = Some(SerialNumber::from(rng.next_u64()));
 
 	let mut distinguished_name = DistinguishedName::new();
-	distinguished_name.push(DnType::CommonName, "Moonshine");
+	distinguished_name.push(DnType::CommonName, "Ultimate Gaming Server");
 	params.distinguished_name = distinguished_name;
 
 	params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);

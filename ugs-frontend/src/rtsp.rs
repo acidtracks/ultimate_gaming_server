@@ -242,7 +242,7 @@ impl RtspServer {
 
 					return rtsp_types::Response::builder(request.version(), rtsp_types::StatusCode::Ok)
 						.header(headers::CSEQ, cseq.to_string())
-						.header(headers::SESSION, "MoonshineSession;timeout = 90".to_string())
+						.header(headers::SESSION, "UltimateGamingServerSession;timeout = 90".to_string())
 						.header(headers::TRANSPORT, format!("server_port={port}"))
 						.build(Vec::new());
 				},

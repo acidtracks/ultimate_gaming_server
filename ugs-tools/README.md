@@ -1,10 +1,10 @@
 # ugs-tools
 
-Utilities for testing and benchmarking Moonshine.
+Utilities for testing and benchmarking Ultimate Gaming Server.
 
 ## ugs-bench
 
-Benchmarks Moonshine's video encoding pipeline by spawning an application inside a headless compositor, running the full encode path, and collecting per-frame timing statistics.
+Benchmarks Ultimate Gaming Server's video encoding pipeline by spawning an application inside a headless compositor, running the full encode path, and collecting per-frame timing statistics.
 
 ### Building
 
@@ -61,10 +61,10 @@ Per-frame output (useful for latency analysis):
 ugs-bench --verbose /usr/bin/vkcube
 ```
 
-Filter logs via `MOONSHINE_LOG`:
+Filter logs via `UGS_LOG`:
 
 ```bash
-MOONSHINE_LOG=debug ugs-bench --duration 10 /usr/bin/vkcube
+UGS_LOG=debug ugs-bench --duration 10 /usr/bin/vkcube
 ```
 
 ### Output

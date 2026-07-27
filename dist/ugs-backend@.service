@@ -1,12 +1,12 @@
 [Unit]
-Description=Moonshine backend — streaming engine (compositor, session, video/audio pipelines).
+Description=Ultimate Gaming Server backend — streaming engine (compositor, session, video/audio pipelines).
 
 [Service]
 User=%i
 Group=%i
 SupplementaryGroups=input
-ExecStart=/usr/bin/start-ugs.sh /usr/bin/ugs-backend /home/%i/.config/moonshine/config.toml
-Environment=MOONSHINE_LOG=ugs_backend=info
+ExecStart=/usr/bin/start-ugs.sh /usr/bin/ugs-backend /home/%i/.config/ultimate-gaming-server/config.toml
+Environment=UGS_LOG=ugs_backend=info
 Restart=always
 DeviceAllow=/dev/uinput rw
 DeviceAllow=/dev/uhid rw

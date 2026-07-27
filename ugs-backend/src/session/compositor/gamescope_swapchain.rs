@@ -1,13 +1,13 @@
 //! Swapchain protocol support for HDR passthrough.
 //!
 //! Implements both the `gamescope_swapchain_factory_v2` / `gamescope_swapchain`
-//! protocol (for DXVK compatibility) and the `moonshine_swapchain_factory_v2` /
-//! `moonshine_swapchain` protocol (for the native moonshine-wsi Vulkan layer).
+//! protocol (for DXVK compatibility) and the `ugs_swapchain_factory_v2` /
+//! `ugs_swapchain` protocol (for the native ugs-wsi Vulkan layer).
 //!
 //! The WSI Vulkan layer uses this private protocol to communicate swapchain
 //! metadata (color space, HDR info) to the compositor.  By implementing it
 //! here, games using the WSI layer can declare HDR content directly to
-//! Moonshine.
+//! Ultimate Gaming Server.
 
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::reexports::wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
@@ -15,18 +15,18 @@ use smithay::reexports::wayland_server::{Client, DataInit, Dispatch, DisplayHand
 use crate::session::compositor::color_management::{Primaries, TransferFunction};
 use crate::session::compositor::protocols::gamescope_swapchain::GamescopeSwapchain;
 use crate::session::compositor::protocols::gamescope_swapchain_factory_v2::GamescopeSwapchainFactoryV2;
-use crate::session::compositor::protocols::moonshine_swapchain::MoonshineSwapchain;
-use crate::session::compositor::protocols::moonshine_swapchain_factory_v2::MoonshineSwapchainFactoryV2;
-use crate::session::compositor::state::MoonshineCompositor;
+use crate::session::compositor::protocols::ugs_swapchain::UgsSwapchain;
+use crate::session::compositor::protocols::ugs_swapchain_factory_v2::UgsSwapchainFactoryV2;
+use crate::session::compositor::state::UgsCompositor;
 
 // ---------------------------------------------------------------------------
 // User data
 // ---------------------------------------------------------------------------
 
-/// User data for swapchain factory globals (shared by gamescope and moonshine).
+/// User data for swapchain factory globals (shared by gamescope and ugs).
 pub(crate) struct SwapchainFactoryData;
 
-/// User data for swapchain objects (shared by gamescope and moonshine).
+/// User data for swapchain objects (shared by gamescope and ugs).
 pub(crate) struct SwapchainData {
 	pub surface: WlSurface,
 }
@@ -37,7 +37,7 @@ pub(crate) struct SwapchainData {
 
 /// Common swapchain feedback handling.
 fn handle_swapchain_feedback(
-	state: &mut MoonshineCompositor,
+	state: &mut UgsCompositor,
 	surface: &WlSurface,
 	vk_colorspace: u32,
 	vk_format: u32,
@@ -93,7 +93,7 @@ fn handle_swapchain_feedback(
 }
 
 /// Common override_window_content handling.
-fn handle_override_window_content(state: &mut MoonshineCompositor, surface: &WlSurface, x11_window: u32) {
+fn handle_override_window_content(state: &mut UgsCompositor, surface: &WlSurface, x11_window: u32) {
 	tracing::debug!(x11_window, "override_window_content");
 	state.override_window_surface(x11_window, surface.clone());
 }
@@ -101,7 +101,7 @@ fn handle_override_window_content(state: &mut MoonshineCompositor, surface: &WlS
 /// Common set_hdr_metadata handling.
 #[allow(clippy::too_many_arguments)]
 fn handle_set_hdr_metadata(
-	state: &mut MoonshineCompositor,
+	state: &mut UgsCompositor,
 	surface: &WlSurface,
 	display_primary_red_x: u32,
 	display_primary_red_y: u32,
@@ -157,7 +157,7 @@ fn handle_set_hdr_metadata(
 // gamescope_swapchain_factory_v2 — Global + Dispatch
 // ===========================================================================
 
-impl GlobalDispatch<GamescopeSwapchainFactoryV2, ()> for MoonshineCompositor {
+impl GlobalDispatch<GamescopeSwapchainFactoryV2, ()> for UgsCompositor {
 	fn bind(
 		_state: &mut Self,
 		_handle: &DisplayHandle,
@@ -175,7 +175,7 @@ impl GlobalDispatch<GamescopeSwapchainFactoryV2, ()> for MoonshineCompositor {
 // gamescope_swapchain_factory_v2 — Dispatch
 // ---------------------------------------------------------------------------
 
-impl Dispatch<GamescopeSwapchainFactoryV2, SwapchainFactoryData> for MoonshineCompositor {
+impl Dispatch<GamescopeSwapchainFactoryV2, SwapchainFactoryData> for UgsCompositor {
 	fn request(
 		state: &mut Self,
 		_client: &Client,
@@ -203,7 +203,7 @@ impl Dispatch<GamescopeSwapchainFactoryV2, SwapchainFactoryData> for MoonshineCo
 // gamescope_swapchain — Dispatch
 // ---------------------------------------------------------------------------
 
-/// Shared match arms for gamescope and moonshine swapchain dispatch.
+/// Shared match arms for gamescope and ugs swapchain dispatch.
 ///
 /// Both protocols have identical request variants; only the Rust enum path
 /// and the override-window-content field name differ.
@@ -264,7 +264,7 @@ macro_rules! dispatch_swapchain {
 	}};
 }
 
-impl Dispatch<GamescopeSwapchain, SwapchainData> for MoonshineCompositor {
+impl Dispatch<GamescopeSwapchain, SwapchainData> for UgsCompositor {
 	fn request(
 		state: &mut Self,
 		_client: &Client,
@@ -286,37 +286,37 @@ impl Dispatch<GamescopeSwapchain, SwapchainData> for MoonshineCompositor {
 }
 
 // ===========================================================================
-// moonshine_swapchain_factory_v2 — Global + Dispatch
+// ugs_swapchain_factory_v2 — Global + Dispatch
 // ===========================================================================
 
-impl GlobalDispatch<MoonshineSwapchainFactoryV2, ()> for MoonshineCompositor {
+impl GlobalDispatch<UgsSwapchainFactoryV2, ()> for UgsCompositor {
 	fn bind(
 		_state: &mut Self,
 		_handle: &DisplayHandle,
 		_client: &Client,
-		resource: New<MoonshineSwapchainFactoryV2>,
+		resource: New<UgsSwapchainFactoryV2>,
 		_global_data: &(),
 		data_init: &mut DataInit<'_, Self>,
 	) {
-		tracing::debug!("moonshine_swapchain_factory_v2 bound");
+		tracing::debug!("ugs_swapchain_factory_v2 bound");
 		data_init.init(resource, SwapchainFactoryData);
 	}
 }
 
-impl Dispatch<MoonshineSwapchainFactoryV2, SwapchainFactoryData> for MoonshineCompositor {
+impl Dispatch<UgsSwapchainFactoryV2, SwapchainFactoryData> for UgsCompositor {
 	fn request(
 		state: &mut Self,
 		_client: &Client,
-		_resource: &MoonshineSwapchainFactoryV2,
-		request: <MoonshineSwapchainFactoryV2 as Resource>::Request,
+		_resource: &UgsSwapchainFactoryV2,
+		request: <UgsSwapchainFactoryV2 as Resource>::Request,
 		_data: &SwapchainFactoryData,
 		_dhandle: &DisplayHandle,
 		data_init: &mut DataInit<'_, Self>,
 	) {
-		use crate::session::compositor::protocols::moonshine_swapchain_factory_v2::Request;
+		use crate::session::compositor::protocols::ugs_swapchain_factory_v2::Request;
 		match request {
 			Request::CreateSwapchain { surface, callback } => {
-				tracing::debug!("moonshine_swapchain_factory_v2::create_swapchain");
+				tracing::debug!("ugs_swapchain_factory_v2::create_swapchain");
 				if let Some(cm) = &mut state.color_management {
 					cm.clear_gamescope_current(&surface);
 				}
@@ -328,15 +328,15 @@ impl Dispatch<MoonshineSwapchainFactoryV2, SwapchainFactoryData> for MoonshineCo
 }
 
 // ---------------------------------------------------------------------------
-// moonshine_swapchain — Dispatch
+// ugs_swapchain — Dispatch
 // ---------------------------------------------------------------------------
 
-impl Dispatch<MoonshineSwapchain, SwapchainData> for MoonshineCompositor {
+impl Dispatch<UgsSwapchain, SwapchainData> for UgsCompositor {
 	fn request(
 		state: &mut Self,
 		_client: &Client,
-		resource: &MoonshineSwapchain,
-		request: <MoonshineSwapchain as Resource>::Request,
+		resource: &UgsSwapchain,
+		request: <UgsSwapchain as Resource>::Request,
 		data: &SwapchainData,
 		_dhandle: &DisplayHandle,
 		_data_init: &mut DataInit<'_, Self>,
@@ -346,7 +346,7 @@ impl Dispatch<MoonshineSwapchain, SwapchainData> for MoonshineCompositor {
 			resource,
 			data,
 			request,
-			super::protocols::moonshine_swapchain,
+			super::protocols::ugs_swapchain,
 			xwayland_server_id
 		);
 	}
@@ -356,12 +356,12 @@ impl Dispatch<MoonshineSwapchain, SwapchainData> for MoonshineCompositor {
 // Global registration
 // ---------------------------------------------------------------------------
 
-/// Registers the moonshine swapchain factory global.
+/// Registers the ugs swapchain factory global.
 ///
 /// Always called, even for SDR sessions — the protocol is needed for XWayland
 /// bypass, refresh_cycle, and retire handling regardless of HDR support.
-pub(crate) fn register_moonshine_globals(display: &DisplayHandle) {
-	display.create_global::<MoonshineCompositor, MoonshineSwapchainFactoryV2, _>(1, ());
+pub(crate) fn register_ugs_globals(display: &DisplayHandle) {
+	display.create_global::<UgsCompositor, UgsSwapchainFactoryV2, _>(1, ());
 }
 
 /// Registers the gamescope swapchain factory global (DXVK HDR-compat path).
@@ -369,5 +369,5 @@ pub(crate) fn register_moonshine_globals(display: &DisplayHandle) {
 /// Only registered when HDR is active, because DXVK detects HDR by probing
 /// this global and we must not advertise it on SDR sessions.
 pub(crate) fn register_gamescope_globals(display: &DisplayHandle) {
-	display.create_global::<MoonshineCompositor, GamescopeSwapchainFactoryV2, _>(1, ());
+	display.create_global::<UgsCompositor, GamescopeSwapchainFactoryV2, _>(1, ());
 }

@@ -40,7 +40,7 @@ pub(crate) struct LaunchOptions<'a> {
 
 /// Runtime context required to launch an application.
 pub(crate) struct ApplicationContext {
-	/// systemd transient unit name (e.g. `"moonshine-session.service"`).
+	/// systemd transient unit name (e.g. `"ultimate-gaming-server-session.service"`).
 	pub unit_name: String,
 	/// Path to the PulseAudio socket created by the audio stream.
 	pub pulse_socket_path: PathBuf,
@@ -145,7 +145,7 @@ fn make_envs(context: &ApplicationContext) -> Result<Vec<String>, ()> {
 		),
 		format!("DISPLAY=:{}", context.xdisplay),
 		format!("WAYLAND_DISPLAY={}", context.wayland_display),
-		format!("MOONSHINE_WAYLAND_DISPLAY={}", context.wayland_display),
+		format!("UGS_WAYLAND_DISPLAY={}", context.wayland_display),
 		// Activate the ugs-wsi Vulkan layer.
 		"ENABLE_UGS_WSI=1".to_string(),
 	];
@@ -158,7 +158,7 @@ fn make_envs(context: &ApplicationContext) -> Result<Vec<String>, ()> {
 		// Signal HDR mode to the ugs-wsi layer so it can advertise HDR
 		// surface formats correctly (the factory global is always present for
 		// SDR sessions too, so we need an explicit capability signal).
-		envs.push("MOONSHINE_HDR=1".to_string());
+		envs.push("UGS_HDR=1".to_string());
 	}
 
 	Ok(envs)
@@ -452,7 +452,7 @@ async fn start_transient_service(conn: &Connection, options: &LaunchOptions<'_>)
 	// (array of variant). Build typed arrays with Array::new(signature) + append() instead.
 	let mut properties: Vec<(&str, zvariant::Value<'_>)> = vec![
 		("Type", zvariant::Value::Str("exec".into())),
-		("Slice", zvariant::Value::Str("moonshine.slice".into())),
+		("Slice", zvariant::Value::Str("ultimate-gaming-server.slice".into())),
 		// Environment: as
 		("Environment", zvariant::Value::from(options.envs.to_vec())),
 		// ExecStart: a(sasb)

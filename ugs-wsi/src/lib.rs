@@ -1,7 +1,7 @@
-//! Moonshine swapchain Vulkan layer.
+//! Ultimate Gaming Server swapchain Vulkan layer.
 //!
 //! This layer intercepts Vulkan presentation calls and routes game frames to
-//! the Moonshine compositor via Wayland.  It replaces the forked
+//! the compositor via Wayland.  It replaces the forked
 //! `VkLayer_FROG_gamescope_wsi` C++ layer.
 //!
 //! # Activation
@@ -10,11 +10,11 @@
 //! process environment, matching the `enable_environment` entry in the layer's
 //! JSON manifest.
 //!
-//! `MOONSHINE_WAYLAND_DISPLAY` must also be set to the Wayland socket name
-//! that the Moonshine compositor is listening on; without it the layer starts
+//! `UGS_WAYLAND_DISPLAY` must also be set to the Wayland socket name
+//! that the compositor is listening on; without it the layer starts
 //! in degraded mode (no compositor connection, no bypass/HDR).
 //!
-//! `MOONSHINE_HDR=1` is set by the compositor when the session is HDR-capable;
+//! `UGS_HDR=1` is set by the compositor when the session is HDR-capable;
 //! the layer uses it to decide whether to advertise HDR surface formats and
 //! remap color spaces for the ICD.
 //!
@@ -44,7 +44,7 @@ use ash::vk::Handle as _;
 use dispatch::*;
 
 /// The protocol bindings generated inline by wayland-scanner from
-/// `protocols/moonshine-swapchain.xml`.
+/// `protocols/ugs-swapchain.xml`.
 pub(crate) mod proto {
 	// `use wayland_client;` puts `wayland_client` in this module's namespace
 	// so the generated sub-modules can reference it via `super::wayland_client`.
@@ -54,11 +54,11 @@ pub(crate) mod proto {
 
 	pub mod __interfaces {
 		use wayland_client::protocol::__interfaces::*;
-		wayland_scanner::generate_interfaces!("protocols/moonshine-swapchain.xml");
+		wayland_scanner::generate_interfaces!("protocols/ugs-swapchain.xml");
 	}
 	use self::__interfaces::*;
 
-	wayland_scanner::generate_client_code!("protocols/moonshine-swapchain.xml");
+	wayland_scanner::generate_client_code!("protocols/ugs-swapchain.xml");
 }
 
 // ---------------------------------------------------------------------------

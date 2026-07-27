@@ -351,7 +351,7 @@ impl Gamepad {
 		let id = format!("00:11:22:33:{:02x}", info.index);
 		let definition = match info.kind {
 			GamepadKind::Unknown | GamepadKind::Xbox => DeviceDefinition::new(
-				"Moonshine XOne controller",
+				"Ultimate Gaming Server XOne controller",
 				0x045e,
 				0x02dd,
 				0x0100,
@@ -359,7 +359,7 @@ impl Gamepad {
 				id.as_str(),
 			),
 			GamepadKind::PlayStation => DeviceDefinition::new(
-				"Moonshine PS5 controller",
+				"Ultimate Gaming Server PS5 controller",
 				0x054C,
 				0x0CE6,
 				0x8111,
@@ -367,7 +367,7 @@ impl Gamepad {
 				id.as_str(),
 			),
 			GamepadKind::Nintendo => DeviceDefinition::new(
-				"Moonshine Switch controller",
+				"Ultimate Gaming Server Switch controller",
 				0x057e,
 				0x2009,
 				0x8111,

@@ -67,8 +67,8 @@ impl Default for WebserverConfig {
 			port: 47989,
 			port_https: 47984,
 			enable_pairing: default_enable_pairing(),
-			certificate: "$HOME/.config/moonshine/cert.pem".into(),
-			private_key: "$HOME/.config/moonshine/key.pem".into(),
+			certificate: "$HOME/.config/ultimate-gaming-server/cert.pem".into(),
+			private_key: "$HOME/.config/ultimate-gaming-server/key.pem".into(),
 		}
 	}
 }
@@ -624,8 +624,8 @@ impl Webserver {
 		response += &format!(
 			"<state>{}</state>",
 			session_context
-				.map(|_| "MOONSHINE_SERVER_BUSY")
-				.unwrap_or("MOONSHINE_SERVER_FREE")
+				.map(|_| "ULTIMATE_GAMING_SERVER_BUSY")
+				.unwrap_or("ULTIMATE_GAMING_SERVER_FREE")
 		);
 		response += "</root>";
 
@@ -867,7 +867,7 @@ impl Webserver {
 				let _ = self.backend.stop_session().await;
 				return xml_error(
 					503,
-					"Application failed to start (check Moonshine logs for more information).",
+					"Application failed to start (check Ultimate Gaming Server logs for more information).",
 				);
 			},
 			Err(_) => {
@@ -876,7 +876,7 @@ impl Webserver {
 				let _ = self.backend.stop_session().await;
 				return xml_error(
 					503,
-					"Application failed to start (check Moonshine logs for more information).",
+					"Application failed to start (check Ultimate Gaming Server logs for more information).",
 				);
 			},
 		}

@@ -1,8 +1,6 @@
-[![CI](https://github.com/hgaiser/moonshine/workflows/Test/badge.svg)](https://github.com/hgaiser/moonshine/actions)
+# Ultimate Gaming Server 🎮
 
-# Moonshine 🌙
-
-Moonshine lets you stream games from your PC to any device running [Moonlight](https://moonlight-stream.org/).
+Ultimate Gaming Server lets you stream games from your PC to any device running [Moonlight](https://moonlight-stream.org/).
 Your keyboard, mouse, and controller inputs are sent back to the host so you can play games remotely as if you were sitting in front of it.
 
 ## Features
@@ -23,30 +21,14 @@ Your keyboard, mouse, and controller inputs are sent back to the host so you can
 1. **A GPU with Vulkan video encoding**. NVIDIA RTX, AMD RDNA2+, or Intel Arc.
 1. **Moonlight v6.0.0 or higher**. Compatibility with older versions or unofficial ports is not guaranteed.
 
+## Architecture
+
+Two cooperating services, communicating over D-Bus on the session bus:
+
+- **`ugs-backend`**: the streaming engine — compositor, session state machine, video/audio/control pipelines. Owns the GPU/DRM/Wayland/Vulkan resources.
+- **`ugs-frontend`**: the GameStream network API — pairing, RTSP, mDNS advertisement. Talks to `ugs-backend` as a D-Bus client, never touches the GPU directly.
+
 ## Installation
-
-### Arch
-
-The simplest method is to install through the AUR using:
-
-```
-yay -S moonshine
-```
-
-To run Moonshine for your user:
-
-1. **Enable user lingering**:
-   ```sh
-   sudo loginctl enable-linger $USER
-   ```
-   This allows Moonshine to run applications in the user's session even when the user is not logged in.
-
-   If your user is always logged in when you want to stream, you can skip this step.
-
-2. **Enable the service to start on boot and run immediately**:
-   ```sh
-   sudo systemctl enable --now moonshine@$USER
-   ```
 
 ### Source
 
@@ -72,16 +54,45 @@ sudo pacman -S \
    wayland
 ```
 
-Then compile and run:
+Then build both services and the Vulkan WSI layer:
 
 ```sh
-cargo run --release -- /path/to/config.toml
+cargo build --release
 ```
+
+Install the binaries, systemd units, Vulkan layer, and udev rule (adjust paths for your distribution if not using the `dist/` files as-is):
+
+```sh
+sudo install -Dm755 target/release/ugs-backend /usr/bin/ugs-backend
+sudo install -Dm755 target/release/ugs-frontend /usr/bin/ugs-frontend
+sudo install -Dm755 dist/start-ugs.sh /usr/bin/start-ugs.sh
+sudo install -Dm755 target/release/libugs_wsi.so /usr/lib/ugs/vulkan-layers/libugs_wsi.so
+sudo install -Dm644 dist/VkLayer_ugs_wsi.json /usr/share/vulkan/implicit_layer.d/VkLayer_ugs_wsi.json
+sudo install -Dm644 dist/ugs-backend@.service /usr/lib/systemd/system/ugs-backend@.service
+sudo install -Dm644 dist/ugs-frontend@.service /usr/lib/systemd/system/ugs-frontend@.service
+sudo install -Dm644 dist/ugs-modules.conf /usr/lib/modules-load.d/ugs-modules.conf
+sudo install -Dm644 dist/60-ultimate-gaming-server.rules /usr/lib/udev/rules.d/60-ultimate-gaming-server.rules
+sudo systemctl daemon-reload
+```
+
+To run Ultimate Gaming Server for your user:
+
+1. **Enable user lingering**:
+   ```sh
+   sudo loginctl enable-linger $USER
+   ```
+   This allows the backend to run applications in the user's session even when the user is not logged in.
+
+   If your user is always logged in when you want to stream, you can skip this step.
+
+2. **Enable both services to start on boot and run immediately**:
+   ```sh
+   sudo systemctl enable --now ugs-backend@$USER ugs-frontend@$USER
+   ```
 
 ## Configuration
 
-A configuration file is created automatically if the path you provide doesn't exist.
-When using the AUR package, it defaults to `$XDG_CONFIG_HOME/moonshine/config.toml`.
+A configuration file is created automatically if the path you provide doesn't exist. It defaults to `$XDG_CONFIG_HOME/ultimate-gaming-server/config.toml` (typically `~/.config/ultimate-gaming-server/config.toml`), shared between both services — each reads only the sections it needs.
 
 ### Pairing with a client
 
@@ -155,23 +166,24 @@ resolve_icons = true
 ## FAQ
 
 1. **How does this compare to [Sunshine](https://github.com/LizardByte/Sunshine)?**
-   - Sunshine supports more platforms and has more features overall. Moonshine is Linux-only.
-   - Moonshine runs each streaming session in its own isolated environment, separate from your desktop. This means your host PC stays usable while you stream, and it works without an active desktop session.
+   - Sunshine supports more platforms and has more features overall. Ultimate Gaming Server is Linux-only.
+   - Ultimate Gaming Server runs each streaming session in its own isolated environment, separate from your desktop. This means your host PC stays usable while you stream, and it works without an active desktop session.
 
 ## Security
 
-Moonshine is **not designed for use on public networks**.
+Ultimate Gaming Server is **not designed for use on public networks**.
 The underlying GameStream protocol has limitations that mean traffic is not fully encrypted at the application level.
 
 If you need to stream over the internet, use a VPN such as [Tailscale](https://tailscale.com/), [WireGuard](https://www.wireguard.com/), or [ZeroTier](https://www.zerotier.com/).
 
-**Do not expose Moonshine ports directly to the internet.**
+**Do not expose these ports directly to the internet.**
 
 ## Acknowledgement
 
 This wouldn't have been possible without the incredible work by the people behind the following projects:
 
-1. [Moonlight](https://moonlight-stream.org/), without it there would be no client for Moonshine.
+1. [Moonlight](https://moonlight-stream.org/), without it there would be no client for this project.
 2. [Sunshine](https://github.com/LizardByte/Sunshine), which laid a lot of the groundwork for the host part of the API.
 3. [Inputtino](https://github.com/games-on-whales/inputtino), for a thorough implementation of input devices.
 4. [magic-mirror](https://github.com/colinmarc/magic-mirror), for inspiration of using Vulkan and a Wayland compositor for headless streaming.
+5. [Moonshine](https://github.com/hgaiser/moonshine), the project this one was originally forked from before diverging into its current architecture.

@@ -1,4 +1,4 @@
-//! Smithay protocol handler implementations for MoonshineCompositor.
+//! Smithay protocol handler implementations for UgsCompositor.
 //!
 //! These are the minimum required delegate implementations for a working
 //! Wayland compositor with XWayland support.
@@ -37,7 +37,7 @@ use smithay::wayland::seat::WaylandFocus;
 use smithay::xwayland::XWaylandClientData;
 
 use crate::session::compositor::focus::{get_window_priority_key, KeyboardFocusTarget, WindowFlags, WindowMetadata};
-use crate::session::compositor::state::{ClientState, MoonshineCompositor};
+use crate::session::compositor::state::{ClientState, UgsCompositor};
 
 // ---------------------------------------------------------------------------
 // Process-tree app_id detection (mirrors gamescope's get_appid_from_pid)
@@ -319,13 +319,13 @@ fn scan_cmdline_for_app_id(cmdline: &[u8]) -> u32 {
 
 // -- Buffer Handler --
 
-impl BufferHandler for MoonshineCompositor {
+impl BufferHandler for UgsCompositor {
 	fn buffer_destroyed(&mut self, _buffer: &wl_buffer::WlBuffer) {}
 }
 
 // -- SHM Handler --
 
-impl ShmHandler for MoonshineCompositor {
+impl ShmHandler for UgsCompositor {
 	fn shm_state(&self) -> &ShmState {
 		&self.shm_state
 	}
@@ -333,7 +333,7 @@ impl ShmHandler for MoonshineCompositor {
 
 // -- Compositor Handler --
 
-impl CompositorHandler for MoonshineCompositor {
+impl CompositorHandler for UgsCompositor {
 	fn compositor_state(&mut self) -> &mut CompositorState {
 		&mut self.compositor_state
 	}
@@ -407,7 +407,7 @@ impl CompositorHandler for MoonshineCompositor {
 	}
 }
 
-impl MoonshineCompositor {
+impl UgsCompositor {
 	fn popups_commit(&mut self, _surface: &WlSurface) {
 		// Popup handling can be added later.
 	}
@@ -1300,7 +1300,7 @@ impl MoonshineCompositor {
 
 // -- XDG Shell Handler --
 
-impl XdgShellHandler for MoonshineCompositor {
+impl XdgShellHandler for UgsCompositor {
 	fn xdg_shell_state(&mut self) -> &mut XdgShellState {
 		&mut self.xdg_shell_state
 	}
@@ -1452,7 +1452,7 @@ impl XdgShellHandler for MoonshineCompositor {
 
 // -- Seat Handler --
 
-impl SeatHandler for MoonshineCompositor {
+impl SeatHandler for UgsCompositor {
 	type KeyboardFocus = KeyboardFocusTarget;
 	type PointerFocus = WlSurface;
 	type TouchFocus = WlSurface;
@@ -1476,28 +1476,28 @@ impl SeatHandler for MoonshineCompositor {
 
 // -- Selection / Data Device Handlers --
 
-impl SelectionHandler for MoonshineCompositor {
+impl SelectionHandler for UgsCompositor {
 	type SelectionUserData = ();
 }
 
-impl DataDeviceHandler for MoonshineCompositor {
+impl DataDeviceHandler for UgsCompositor {
 	fn data_device_state(&mut self) -> &mut DataDeviceState {
 		&mut self.data_device_state
 	}
 }
 
-impl WaylandDndGrabHandler for MoonshineCompositor {}
-impl DndGrabHandler for MoonshineCompositor {}
+impl WaylandDndGrabHandler for UgsCompositor {}
+impl DndGrabHandler for UgsCompositor {}
 
 // -- Output Handler --
 
-impl OutputHandler for MoonshineCompositor {
+impl OutputHandler for UgsCompositor {
 	fn output_bound(&mut self, _output: Output, _wl_output: WlOutput) {}
 }
 
 // -- Pointer Constraints Handler --
 
-impl PointerConstraintsHandler for MoonshineCompositor {
+impl PointerConstraintsHandler for UgsCompositor {
 	fn new_constraint(&mut self, surface: &WlSurface, pointer: &PointerHandle<Self>) {
 		// Auto-activate constraints when the surface already has pointer focus.
 		if let Some(current_focus) = pointer.current_focus() {
@@ -1530,7 +1530,7 @@ impl PointerConstraintsHandler for MoonshineCompositor {
 
 			let new_pos = origin + location;
 			pointer.set_location(new_pos);
-			// Keep Moonshine's cursor position in sync so that future
+			// Keep the cursor position in sync so that future
 			// pointer.motion() calls use the updated position (e.g. after
 			// the game calls SetCursorPos to reset the cursor to center).
 			self.cursor_position = new_pos;
@@ -1538,11 +1538,11 @@ impl PointerConstraintsHandler for MoonshineCompositor {
 	}
 }
 
-delegate_dispatch2!(MoonshineCompositor);
+delegate_dispatch2!(UgsCompositor);
 
 // -- DMA-BUF Handler --
 
-impl DmabufHandler for MoonshineCompositor {
+impl DmabufHandler for UgsCompositor {
 	fn dmabuf_state(&mut self) -> &mut DmabufState {
 		&mut self.dmabuf_state
 	}
@@ -1557,7 +1557,7 @@ impl DmabufHandler for MoonshineCompositor {
 		);
 		if self.renderer.import_dmabuf(&dmabuf, None).is_ok() {
 			tracing::debug!("DMA-BUF import successful");
-			let _ = notifier.successful::<MoonshineCompositor>();
+			let _ = notifier.successful::<UgsCompositor>();
 		} else {
 			tracing::warn!("DMA-BUF import failed");
 			notifier.failed();
@@ -1567,7 +1567,7 @@ impl DmabufHandler for MoonshineCompositor {
 
 // -- XWayland Shell Handler --
 
-impl XWaylandShellHandler for MoonshineCompositor {
+impl XWaylandShellHandler for UgsCompositor {
 	fn xwayland_shell_state(&mut self) -> &mut XWaylandShellState {
 		&mut self.xwayland_shell_state
 	}
@@ -1675,7 +1675,7 @@ impl XWaylandShellHandler for MoonshineCompositor {
 
 // -- XWM Handler (X11 Window Manager) --
 
-impl XwmHandler for MoonshineCompositor {
+impl XwmHandler for UgsCompositor {
 	fn xwm_state(&mut self, _xwm: XwmId) -> &mut X11Wm {
 		self.xwm.as_mut().expect("XWayland WM not initialized")
 	}

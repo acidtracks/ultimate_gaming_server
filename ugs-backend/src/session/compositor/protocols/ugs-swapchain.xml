@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<protocol name="moonshine_swapchain">
+<protocol name="ugs_swapchain">
 
   <copyright>
     Copyright © 2023 Joshua Ashton for Valve Software
-    Copyright © 2025 Moonshine contributors
+    Copyright © 2025 Ultimate Gaming Server contributors
 
     Permission is hereby granted, free of charge, to any person obtaining a
     copy of this software and associated documentation files (the "Software"),
@@ -25,31 +25,31 @@
     DEALINGS IN THE SOFTWARE.
   </copyright>
 
-  <description summary="Moonshine-specific swapchain protocol">
-    This is a private Moonshine protocol. Regular Wayland clients must not use
+  <description summary="Ultimate Gaming Server-specific swapchain protocol">
+    This is a private Ultimate Gaming Server protocol. Regular Wayland clients must not use
     it.
 
     It is functionally identical to gamescope_swapchain_factory_v2 /
     gamescope_swapchain from the Gamescope project, with interface names changed
-    to moonshine_swapchain_factory_v2 / moonshine_swapchain so that the
-    Moonshine-native Vulkan layer can be independent of the Gamescope layer.
+    to ugs_swapchain_factory_v2 / ugs_swapchain so that the
+    Ultimate Gaming Server Vulkan layer can be independent of the Gamescope layer.
   </description>
 
-  <interface name="moonshine_swapchain_factory_v2" version="1">
+  <interface name="ugs_swapchain_factory_v2" version="1">
     <request name="destroy" type="destructor"></request>
 
     <request name="create_swapchain">
-      <description summary="create Moonshine swapchain interface">
+      <description summary="create Ultimate Gaming Server swapchain interface">
       </description>
 
       <arg name="surface" type="object" interface="wl_surface"
            summary="target surface"/>
-      <arg name="callback" type="new_id" interface="moonshine_swapchain"
+      <arg name="callback" type="new_id" interface="ugs_swapchain"
            summary="new swapchain object"/>
     </request>
   </interface>
 
-  <interface name="moonshine_swapchain" version="1">
+  <interface name="ugs_swapchain" version="1">
     <request name="destroy" type="destructor"></request>
 
     <request name="override_window_content">

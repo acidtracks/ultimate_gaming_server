@@ -1,4 +1,4 @@
-//! Window focus management for the Moonshine compositor.
+//! Window focus management for the Ultimate Gaming Server compositor.
 //!
 //! Two concerns are handled here:
 //!
@@ -21,7 +21,7 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{IsAlive, Serial};
 use smithay::wayland::seat::WaylandFocus;
 
-use crate::session::compositor::state::MoonshineCompositor;
+use crate::session::compositor::state::UgsCompositor;
 
 // ============================================================================
 // KeyboardFocusTarget — Smithay keyboard focus wrapper
@@ -82,11 +82,11 @@ macro_rules! delegate_keyboard {
 	};
 }
 
-impl KeyboardTarget<MoonshineCompositor> for KeyboardFocusTarget {
-	delegate_keyboard!(enter(seat: &Seat<MoonshineCompositor>, data: &mut MoonshineCompositor, keys: Vec<KeysymHandle<'_>>, serial: Serial) -> ());
-	delegate_keyboard!(leave(seat: &Seat<MoonshineCompositor>, data: &mut MoonshineCompositor, serial: Serial) -> ());
-	delegate_keyboard!(key(seat: &Seat<MoonshineCompositor>, data: &mut MoonshineCompositor, key: KeysymHandle<'_>, state: KeyState, serial: Serial, time: u32) -> ());
-	delegate_keyboard!(modifiers(seat: &Seat<MoonshineCompositor>, data: &mut MoonshineCompositor, modifiers: ModifiersState, serial: Serial) -> ());
+impl KeyboardTarget<UgsCompositor> for KeyboardFocusTarget {
+	delegate_keyboard!(enter(seat: &Seat<UgsCompositor>, data: &mut UgsCompositor, keys: Vec<KeysymHandle<'_>>, serial: Serial) -> ());
+	delegate_keyboard!(leave(seat: &Seat<UgsCompositor>, data: &mut UgsCompositor, serial: Serial) -> ());
+	delegate_keyboard!(key(seat: &Seat<UgsCompositor>, data: &mut UgsCompositor, key: KeysymHandle<'_>, state: KeyState, serial: Serial, time: u32) -> ());
+	delegate_keyboard!(modifiers(seat: &Seat<UgsCompositor>, data: &mut UgsCompositor, modifiers: ModifiersState, serial: Serial) -> ());
 }
 
 // ============================================================================

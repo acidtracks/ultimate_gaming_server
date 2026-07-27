@@ -205,15 +205,15 @@ mod tests {
 	use ugs_backend::dbus::{CompositorConfigDto, ControlStreamConfigDto, KeyboardConfigDto, VideoStreamConfigDto};
 
 	const SAMPLE_CONFIG: &str = r#"
-name = "Moonshine"
+name = "Ultimate Gaming Server"
 address = "0.0.0.0"
 
 [webserver]
 port = 47989
 port_https = 47984
 enable_pairing = true
-certificate = "$HOME/.config/moonshine/cert.pem"
-private_key = "$HOME/.config/moonshine/key.pem"
+certificate = "$HOME/.config/ultimate-gaming-server/cert.pem"
+private_key = "$HOME/.config/ultimate-gaming-server/key.pem"
 
 [stream]
 port = 48010
@@ -283,11 +283,11 @@ model = ""
 		let document: toml::Table = toml::from_str(&merged).unwrap();
 
 		// Sections this endpoint never touches must survive byte-for-byte in structure.
-		assert_eq!(document["name"].as_str(), Some("Moonshine"));
+		assert_eq!(document["name"].as_str(), Some("Ultimate Gaming Server"));
 		assert_eq!(document["webserver"]["port"].as_integer(), Some(47989));
 		assert_eq!(
 			document["webserver"]["certificate"].as_str(),
-			Some("$HOME/.config/moonshine/cert.pem")
+			Some("$HOME/.config/ultimate-gaming-server/cert.pem")
 		);
 		let applications = document["application"].as_array().unwrap();
 		assert_eq!(applications.len(), 1);

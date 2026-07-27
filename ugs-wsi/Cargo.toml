@@ -2,7 +2,7 @@
 name = "ugs-wsi"
 version.workspace = true
 edition = "2021"
-description = "Moonshine Vulkan swapchain layer — intercepts Vulkan presentation and routes frames to the Moonshine compositor via Wayland."
+description = "Ultimate Gaming Server Vulkan swapchain layer — intercepts Vulkan presentation and routes frames to the compositor via Wayland."
 
 [lib]
 name = "ugs_wsi"

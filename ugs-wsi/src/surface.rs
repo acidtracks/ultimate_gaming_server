@@ -3,11 +3,11 @@
 //! ## Native Wayland surfaces (`vkCreateWaylandSurfaceKHR`)
 //!
 //! We hook the call to record the `wl_surface` so that the swapchain hook can
-//! later create a `moonshine_swapchain` protocol object for it.
+//! later create a `ugs_swapchain` protocol object for it.
 //!
 //! ## XWayland bypass (`vkCreateXcbSurfaceKHR` / `vkCreateXlibSurfaceKHR`)
 //!
-//! For XWayland windows we create a _new_ `wl_surface` on the Moonshine
+//! For XWayland windows we create a _new_ `wl_surface` on the
 //! compositor and return a Vulkan Wayland surface backed by that.  This
 //! bypasses XWayland's Glamor compositing for better performance.
 //!
@@ -86,7 +86,7 @@ pub unsafe extern "C" fn create_wayland_surface(
 	// The surface in VkWaylandSurfaceCreateInfoKHR is a raw C wl_surface*
 	// on the application's Wayland connection, which is different from the
 	// layer's private connection to the compositor.  We cannot use it with
-	// the layer's moonshine_swapchain_factory.  The swapchain code handles
+	// the layer's ugs_swapchain_factory.  The swapchain code handles
 	// the missing surface gracefully (ms_swapchain = None).
 	// TODO: use the app's wl_display to bind the protocol on the same connection.
 
@@ -107,12 +107,12 @@ pub unsafe extern "C" fn create_xcb_surface(
 	let create_info = &*p_create_info;
 
 	// Runtime toggle to disable the XWayland bypass entirely.
-	if std::env::var("MOONSHINE_WSI_DISABLE_BYPASS")
+	if std::env::var("UGS_WSI_DISABLE_BYPASS")
 		.ok()
 		.map(|v| v.trim() == "1")
 		.unwrap_or(false)
 	{
-		crate::log_info!("XWayland bypass disabled by MOONSHINE_WSI_DISABLE_BYPASS");
+		crate::log_info!("XWayland bypass disabled by UGS_WSI_DISABLE_BYPASS");
 		return with_instance(instance_key, |data| {
 			if let Some(next) = data.dispatch.create_xcb_surface {
 				next(instance, p_create_info, p_allocator, p_surface)
@@ -123,7 +123,7 @@ pub unsafe extern "C" fn create_xcb_surface(
 		.unwrap_or(VK_ERROR_INITIALIZATION_FAILED);
 	}
 
-	// Try XWayland bypass: create a wl_surface on the Moonshine compositor.
+	// Try XWayland bypass: create a wl_surface on the compositor.
 	let bypass_result = try_xwayland_bypass(
 		instance,
 		instance_key,
@@ -201,12 +201,12 @@ pub unsafe extern "C" fn destroy_surface(
 // ---------------------------------------------------------------------------
 
 /// Minimum image count the layer enforces (default 3 for smooth pipelining).
-/// Can be overridden via `MOONSHINE_WSI_MIN_IMAGE_COUNT`.
+/// Can be overridden via `UGS_WSI_MIN_IMAGE_COUNT`.
 fn min_image_count() -> u32 {
 	use std::sync::OnceLock;
 	static MIN_COUNT: OnceLock<u32> = OnceLock::new();
 	*MIN_COUNT.get_or_init(|| {
-		std::env::var("MOONSHINE_WSI_MIN_IMAGE_COUNT")
+		std::env::var("UGS_WSI_MIN_IMAGE_COUNT")
 			.ok()
 			.and_then(|v| v.parse().ok())
 			.unwrap_or(3)
@@ -326,7 +326,7 @@ pub unsafe extern "C" fn get_physical_device_xcb_presentation_support(
 ) -> ash::vk::Bool32 {
 	let instance_key = instance_key_of(physical_device);
 
-	// Active mode: redirect to Wayland presentation support using Moonshine's display.
+	// Active mode: redirect to Wayland presentation support using the compositor's display.
 	if let Some(arc) = get_wayland_connection(instance_key) {
 		let display_ptr = arc.force_lock().connection.backend().display_ptr() as *mut std::ffi::c_void;
 		return with_instance(instance_key, |data| {
@@ -417,7 +417,7 @@ pub unsafe extern "C" fn enumerate_device_extension_properties(
 	// When querying a specific layer's extensions, only return ours for our layer.
 	if !p_layer_name.is_null() {
 		let layer = std::ffi::CStr::from_ptr(p_layer_name);
-		if layer.to_bytes() == b"VK_LAYER_MOONSHINE_wsi_x86_64" {
+		if layer.to_bytes() == b"VK_LAYER_UGS_wsi_x86_64" {
 			if p_properties.is_null() {
 				*p_property_count = LAYER_EXTENSIONS.len() as u32;
 				return VK_SUCCESS;
@@ -625,7 +625,7 @@ unsafe fn append_hdr_formats<T>(
 // ---------------------------------------------------------------------------
 
 /// Attempt to create a Wayland-backed Vulkan surface using a fresh `wl_surface`
-/// on the Moonshine compositor, bypassing the XWayland Glamor path.
+/// on the compositor, bypassing the XWayland Glamor path.
 ///
 /// The ICD renders directly to the compositor's wl_surface, avoiding
 /// XWayland's Glamor (GL) copy which would corrupt PQ-encoded HDR data
@@ -647,7 +647,7 @@ unsafe fn try_xwayland_bypass(
 		return VK_ERROR_FEATURE_NOT_PRESENT;
 	}
 
-	// Get the layer's Wayland connection to the Moonshine compositor.
+	// Get the layer's Wayland connection to the compositor.
 	let wl_arc = match get_wayland_connection(instance_key) {
 		Some(arc) => arc,
 		None => return VK_ERROR_FEATURE_NOT_PRESENT,

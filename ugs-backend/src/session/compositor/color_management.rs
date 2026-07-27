@@ -1,7 +1,7 @@
 //! Minimal `wp_color_management_v1` and `wp_color_representation_v1` protocol
 //! support for HDR passthrough.
 //!
-//! Since Moonshine always has a single fullscreen surface, full color-managed
+//! Since there's always a single fullscreen surface, full color-managed
 //! compositing is not needed.  The compositor only needs to:
 //!
 //! 1. Advertise the protocol so applications can declare their color space.
@@ -28,7 +28,7 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::reexports::wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
 use crate::session::compositor::frame::{FrameColorSpace, HdrMetadata};
-use crate::session::compositor::state::MoonshineCompositor;
+use crate::session::compositor::state::UgsCompositor;
 
 // ---------------------------------------------------------------------------
 // Data types
@@ -179,7 +179,7 @@ pub(crate) struct ColorManagementState {
 	pending: HashMap<WlSurface, Option<ImageDescription>>,
 	/// Current (committed) image description per surface.
 	current: HashMap<WlSurface, ImageDescription>,
-	/// Current image description per surface from gamescope/moonshine swapchain.
+	/// Current image description per surface from gamescope/ugs swapchain.
 	gamescope_current: HashMap<WlSurface, ImageDescription>,
 	/// Whether HDR mode was negotiated with the Moonlight client.
 	pub hdr: bool,
@@ -189,10 +189,10 @@ impl ColorManagementState {
 	/// Create a new state and register the protocol globals.
 	pub fn new(display: &DisplayHandle, hdr: bool) -> Self {
 		// Advertise wp_color_manager_v1 (protocol version 1).
-		display.create_global::<MoonshineCompositor, wp_color_manager_v1::WpColorManagerV1, _>(1, ());
+		display.create_global::<UgsCompositor, wp_color_manager_v1::WpColorManagerV1, _>(1, ());
 		// Advertise wp_color_representation_manager_v1 (protocol version 1).
 		display
-			.create_global::<MoonshineCompositor, wp_color_representation_manager_v1::WpColorRepresentationManagerV1, _>(
+			.create_global::<UgsCompositor, wp_color_representation_manager_v1::WpColorRepresentationManagerV1, _>(
 				1,
 				(),
 			);
@@ -355,7 +355,7 @@ impl ColorManagementState {
 	/// as BT.2020+PQ after conversion, so the game's metadata (e.g. from
 	/// `vkSetHdrMetadataEXT`) still describes the transported stream.
 	pub fn hdr_metadata(&self) -> Option<HdrMetadata> {
-		// Search all HDR surfaces (gamescope/moonshine swapchain first, then
+		// Search all HDR surfaces (gamescope/ugs swapchain first, then
 		// wp_color_management) for the first one that carries HDR metadata —
 		// not just the first HDR surface, which may have none while another
 		// one does.
@@ -419,7 +419,7 @@ impl ColorManagementState {
 // wp_color_manager_v1 — Global
 // ---------------------------------------------------------------------------
 
-impl GlobalDispatch<wp_color_manager_v1::WpColorManagerV1, ()> for MoonshineCompositor {
+impl GlobalDispatch<wp_color_manager_v1::WpColorManagerV1, ()> for UgsCompositor {
 	fn bind(
 		_state: &mut Self,
 		_handle: &DisplayHandle,
@@ -448,7 +448,7 @@ impl GlobalDispatch<wp_color_manager_v1::WpColorManagerV1, ()> for MoonshineComp
 	}
 }
 
-impl Dispatch<wp_color_manager_v1::WpColorManagerV1, ()> for MoonshineCompositor {
+impl Dispatch<wp_color_manager_v1::WpColorManagerV1, ()> for UgsCompositor {
 	fn request(
 		_state: &mut Self,
 		_client: &Client,
@@ -511,7 +511,7 @@ impl Dispatch<wp_color_manager_v1::WpColorManagerV1, ()> for MoonshineCompositor
 // wp_color_management_surface_v1
 // ---------------------------------------------------------------------------
 
-impl Dispatch<wp_color_management_surface_v1::WpColorManagementSurfaceV1, ColorSurfaceData> for MoonshineCompositor {
+impl Dispatch<wp_color_management_surface_v1::WpColorManagementSurfaceV1, ColorSurfaceData> for UgsCompositor {
 	fn request(
 		state: &mut Self,
 		_client: &Client,
@@ -556,7 +556,7 @@ impl Dispatch<wp_color_management_surface_v1::WpColorManagementSurfaceV1, ColorS
 // ---------------------------------------------------------------------------
 
 impl Dispatch<wp_image_description_creator_params_v1::WpImageDescriptionCreatorParamsV1, CreatorParamsUserData>
-	for MoonshineCompositor
+	for UgsCompositor
 {
 	fn request(
 		_state: &mut Self,
@@ -678,7 +678,7 @@ impl Dispatch<wp_image_description_creator_params_v1::WpImageDescriptionCreatorP
 // wp_image_description_v1
 // ---------------------------------------------------------------------------
 
-impl Dispatch<wp_image_description_v1::WpImageDescriptionV1, ImageDescriptionUserData> for MoonshineCompositor {
+impl Dispatch<wp_image_description_v1::WpImageDescriptionV1, ImageDescriptionUserData> for UgsCompositor {
 	fn request(
 		state: &mut Self,
 		_client: &Client,
@@ -738,7 +738,7 @@ impl Dispatch<wp_image_description_v1::WpImageDescriptionV1, ImageDescriptionUse
 // ---------------------------------------------------------------------------
 
 impl Dispatch<wp_image_description_info_v1::WpImageDescriptionInfoV1, ImageDescriptionInfoData>
-	for MoonshineCompositor
+	for UgsCompositor
 {
 	fn request(
 		_state: &mut Self,
@@ -757,7 +757,7 @@ impl Dispatch<wp_image_description_info_v1::WpImageDescriptionInfoV1, ImageDescr
 // wp_color_management_output_v1 — minimal implementation
 // ---------------------------------------------------------------------------
 
-impl Dispatch<wp_color_management_output_v1::WpColorManagementOutputV1, ColorOutputData> for MoonshineCompositor {
+impl Dispatch<wp_color_management_output_v1::WpColorManagementOutputV1, ColorOutputData> for UgsCompositor {
 	fn request(
 		state: &mut Self,
 		_client: &Client,
@@ -791,7 +791,7 @@ impl Dispatch<wp_color_management_output_v1::WpColorManagementOutputV1, ColorOut
 // ---------------------------------------------------------------------------
 
 impl Dispatch<wp_color_management_surface_feedback_v1::WpColorManagementSurfaceFeedbackV1, ColorSurfaceFeedbackData>
-	for MoonshineCompositor
+	for UgsCompositor
 {
 	fn request(
 		state: &mut Self,
@@ -827,7 +827,7 @@ impl Dispatch<wp_color_management_surface_feedback_v1::WpColorManagementSurfaceF
 // ---------------------------------------------------------------------------
 
 impl Dispatch<wp_image_description_creator_icc_v1::WpImageDescriptionCreatorIccV1, IccCreatorData>
-	for MoonshineCompositor
+	for UgsCompositor
 {
 	fn request(
 		_state: &mut Self,
@@ -865,7 +865,7 @@ impl Dispatch<wp_image_description_creator_icc_v1::WpImageDescriptionCreatorIccV
 // wp_color_representation_manager_v1 — Global
 // ---------------------------------------------------------------------------
 
-impl GlobalDispatch<wp_color_representation_manager_v1::WpColorRepresentationManagerV1, ()> for MoonshineCompositor {
+impl GlobalDispatch<wp_color_representation_manager_v1::WpColorRepresentationManagerV1, ()> for UgsCompositor {
 	fn bind(
 		_state: &mut Self,
 		_handle: &DisplayHandle,
@@ -890,7 +890,7 @@ impl GlobalDispatch<wp_color_representation_manager_v1::WpColorRepresentationMan
 	}
 }
 
-impl Dispatch<wp_color_representation_manager_v1::WpColorRepresentationManagerV1, ()> for MoonshineCompositor {
+impl Dispatch<wp_color_representation_manager_v1::WpColorRepresentationManagerV1, ()> for UgsCompositor {
 	fn request(
 		_state: &mut Self,
 		_client: &Client,
@@ -917,7 +917,7 @@ impl Dispatch<wp_color_representation_manager_v1::WpColorRepresentationManagerV1
 // ---------------------------------------------------------------------------
 
 impl Dispatch<wp_color_representation_surface_v1::WpColorRepresentationSurfaceV1, ColorRepresentationSurfaceData>
-	for MoonshineCompositor
+	for UgsCompositor
 {
 	fn request(
 		_state: &mut Self,

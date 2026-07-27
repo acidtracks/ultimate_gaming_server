@@ -3,9 +3,9 @@
 //! On `CreateInstance` we:
 //!  1. Inject `VK_KHR_wayland_surface` and `VK_KHR_xcb_surface` if absent.
 //!  2. Forward to the next layer/ICD.
-//!  3. Connect to the Moonshine Wayland compositor.
+//!  3. Connect to the Wayland compositor.
 //!  4. Scan the compositor global registry for `wl_compositor` and
-//!     `moonshine_swapchain_factory_v2`.
+//!     `ugs_swapchain_factory_v2`.
 //!  5. Store everything in `INSTANCE_MAP`.
 
 use std::ffi::{CStr, CString};
@@ -14,14 +14,14 @@ use std::sync::{Arc, Mutex};
 use wayland_client::{globals::registry_queue_init, protocol::wl_compositor::WlCompositor, Connection, Proxy};
 
 use crate::dispatch::*;
-use crate::proto::moonshine_swapchain_factory_v2::MoonshineSwapchainFactoryV2;
+use crate::proto::ugs_swapchain_factory_v2::UgsSwapchainFactoryV2;
 use crate::state::{
 	insert_instance, remove_instance, CompositorCaps, InstanceData, LayerStatus, WaylandConnection, WaylandState,
 };
 
-/// Returns the value of `MOONSHINE_WAYLAND_DISPLAY`, or `None` if unset.
-fn moonshine_wayland_display() -> Option<CString> {
-	let val = std::env::var("MOONSHINE_WAYLAND_DISPLAY").ok()?;
+/// Returns the value of `UGS_WAYLAND_DISPLAY`, or `None` if unset.
+fn ugs_wayland_display() -> Option<CString> {
+	let val = std::env::var("UGS_WAYLAND_DISPLAY").ok()?;
 	if val.is_empty() {
 		return None;
 	}
@@ -50,10 +50,10 @@ pub unsafe extern "C" fn create_instance(
 	// Even when degraded we must insert InstanceData so that intercepted entry
 	// points (returned by vkGetInstanceProcAddr) can forward through a valid
 	// dispatch table rather than crashing or returning wrong errors.
-	let moonshine_display = moonshine_wayland_display();
-	let is_active = moonshine_display.is_some();
+	let ugs_display = ugs_wayland_display();
+	let is_active = ugs_display.is_some();
 	if !is_active {
-		crate::log_debug!("MOONSHINE_WAYLAND_DISPLAY not set — registering layer instance as degraded");
+		crate::log_debug!("UGS_WAYLAND_DISPLAY not set — registering layer instance as degraded");
 	}
 
 	// Only inject the extra WSI extensions when active.  In the degraded path
@@ -118,9 +118,9 @@ pub unsafe extern "C" fn create_instance(
 		// extensions so we operate purely as a passthrough.
 		crate::log_debug!("Layer initialized (status=degraded; WSI extension injection failed)");
 		(LayerStatus::Degraded, None, false)
-	} else if let Some(ref moonshine_display_ref) = moonshine_display {
-		// Connect to the Moonshine Wayland compositor.
-		let wayland = connect_to_compositor(moonshine_display_ref);
+	} else if let Some(ref ugs_display_ref) = ugs_display {
+		// Connect to the Wayland compositor.
+		let wayland = connect_to_compositor(ugs_display_ref);
 
 		// Detect frame-limiter-aware engines.
 		let frame_limiter_aware = detect_frame_limiter_aware(create_info.p_application_info);
@@ -133,7 +133,7 @@ pub unsafe extern "C" fn create_instance(
 
 		crate::log_info!(
 			"Layer initialized (display={}, status={}, frame_limiter_aware={})",
-			moonshine_display_ref.to_string_lossy(),
+			ugs_display_ref.to_string_lossy(),
 			if status == LayerStatus::Active {
 				"active"
 			} else {
@@ -144,7 +144,7 @@ pub unsafe extern "C" fn create_instance(
 
 		(status, wayland, frame_limiter_aware)
 	} else {
-		crate::log_debug!("Layer initialized (status=degraded; MOONSHINE_WAYLAND_DISPLAY unset)");
+		crate::log_debug!("Layer initialized (status=degraded; UGS_WAYLAND_DISPLAY unset)");
 		(LayerStatus::Degraded, None, false)
 	};
 
@@ -187,11 +187,11 @@ unsafe fn load_next_create_instance(
 
 /// Detect whether the application is frame-limiter-aware.
 ///
-/// First checks `MOONSHINE_WSI_FRAME_LIMITER_AWARE` env var, then falls back
+/// First checks `UGS_WSI_FRAME_LIMITER_AWARE` env var, then falls back
 /// to engine name/version auto-detection (DXVK ≥ 2.3, vkd3d ≥ 2.12).
 unsafe fn detect_frame_limiter_aware(p_application_info: *const ash::vk::ApplicationInfo) -> bool {
 	// Env var takes priority.
-	if let Ok(val) = std::env::var("MOONSHINE_WSI_FRAME_LIMITER_AWARE") {
+	if let Ok(val) = std::env::var("UGS_WSI_FRAME_LIMITER_AWARE") {
 		if !val.is_empty() {
 			return val.parse::<i32>().unwrap_or(0) != 0;
 		}
@@ -250,7 +250,7 @@ unsafe fn build_instance_dispatch(
 	}
 }
 
-/// Attempt to connect to the Moonshine compositor on MOONSHINE_WAYLAND_DISPLAY.
+/// Attempt to connect to the compositor on UGS_WAYLAND_DISPLAY.
 fn connect_to_compositor(display_name: &CStr) -> Option<Arc<Mutex<WaylandConnection>>> {
 	let name_str = display_name.to_string_lossy();
 
@@ -271,7 +271,7 @@ fn connect_to_compositor(display_name: &CStr) -> Option<Arc<Mutex<WaylandConnect
 	let qh = event_queue.handle();
 
 	let compositor: WlCompositor = globals.bind(&qh, 4..=5, ()).ok()?;
-	let factory: MoonshineSwapchainFactoryV2 = globals.bind(&qh, 1..=1, ()).ok()?;
+	let factory: UgsSwapchainFactoryV2 = globals.bind(&qh, 1..=1, ()).ok()?;
 
 	Some(Arc::new(Mutex::new(WaylandConnection {
 		connection,
@@ -280,11 +280,11 @@ fn connect_to_compositor(display_name: &CStr) -> Option<Arc<Mutex<WaylandConnect
 		caps: CompositorCaps {
 			_compositor_version: compositor.version(),
 			_factory_version: factory.version(),
-			// Use the MOONSHINE_HDR env var (set by the compositor for HDR
+			// Use the UGS_HDR env var (set by the compositor for HDR
 			// sessions) rather than hard-coding true.  The factory global is
 			// always registered now (including SDR sessions), so presence of
 			// the global alone no longer implies HDR capability.
-			hdr_supported: std::env::var("MOONSHINE_HDR").map(|v| v == "1").unwrap_or(false),
+			hdr_supported: std::env::var("UGS_HDR").map(|v| v == "1").unwrap_or(false),
 		},
 		event_queue,
 		qh,

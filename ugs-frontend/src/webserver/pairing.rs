@@ -180,7 +180,7 @@ async fn get_server_cert(
 			.name("pin-notification".to_string())
 			.spawn(move || {
 				Notification::new()
-					.appname("Moonshine")
+					.appname("Ultimate Gaming Server")
 					.summary("Received pairing request.")
 					.action("default", "default")
 					.action("open", "Enter PIN")

@@ -1,4 +1,4 @@
-//! Embedded headless Smithay compositor for Moonshine.
+//! Embedded headless Smithay compositor for Ultimate Gaming Server.
 //!
 //! This module replaces the external Gamescope compositor and PipeWire capture
 //! with an in-process Smithay compositor. Frames are rendered to GBM-backed
@@ -33,7 +33,7 @@ use crate::session::SessionContext;
 
 use self::frame::ExportedFrame;
 use self::input::CompositorInputEvent;
-use self::state::MoonshineCompositor;
+use self::state::UgsCompositor;
 
 /// Keyboard configuration for the compositor's XKB state.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
@@ -239,7 +239,7 @@ fn run_compositor(
 	let egl_context = EGLContext::new(&egl_display).map_err(|e| format!("Failed to create EGL context: {e}"))?;
 
 	// Use all supported capabilities except per-texture Fencing.
-	// Moonshine renders with a single non-shared EGL context and the
+	// The compositor renders with a single non-shared EGL context and the
 	// frame-level EGLFence (ExportFence) already ensures all GPU work is
 	// complete before the DMA-BUF is handed to Vulkan.  Per-texture read
 	// fences are redundant here and DMA-BUF implicit sync protects client
@@ -316,11 +316,11 @@ fn run_compositor(
 	}
 
 	// Create the calloop event loop.
-	let mut event_loop: EventLoop<MoonshineCompositor> =
+	let mut event_loop: EventLoop<UgsCompositor> =
 		EventLoop::try_new().map_err(|e| format!("Failed to create event loop: {e}"))?;
 
 	// Create the Wayland display.
-	let display = smithay::reexports::wayland_server::Display::<MoonshineCompositor>::new()
+	let display = smithay::reexports::wayland_server::Display::<UgsCompositor>::new()
 		.map_err(|e| format!("Failed to create Wayland display: {e}"))?;
 	let display_handle = display.handle();
 
@@ -352,11 +352,11 @@ fn run_compositor(
 	let h_mm = ((height as f64 * 25.4 / REFERENCE_DPI) as i32).max(1);
 
 	let output = Output::new(
-		"moonshine-virtual".to_string(),
+		"ugs-virtual".to_string(),
 		PhysicalProperties {
 			size: (w_mm, h_mm).into(),
 			subpixel: Subpixel::Unknown,
-			make: "Moonshine".into(),
+			make: "Ultimate Gaming Server".into(),
 			model: "Virtual Output".into(),
 			serial_number: "".into(),
 		},
@@ -368,7 +368,7 @@ fn run_compositor(
 	let damage_tracker = OutputDamageTracker::from_output(&output);
 
 	// Build the compositor state.
-	let (state, display) = MoonshineCompositor::new(
+	let (state, display) = UgsCompositor::new(
 		display,
 		display_handle.clone(),
 		event_loop.handle(),
@@ -395,7 +395,7 @@ fn run_compositor(
 		.handle()
 		.insert_source(
 			calloop::generic::Generic::new(display, calloop::Interest::READ, calloop::Mode::Level),
-			|_, display, state: &mut MoonshineCompositor| {
+			|_, display, state: &mut UgsCompositor| {
 				// Safety: we never drop the display while the event loop runs.
 				unsafe {
 					let display = display.get_mut();
@@ -424,7 +424,7 @@ fn run_compositor(
 	// Register the input channel from the control stream.
 	event_loop
 		.handle()
-		.insert_source(input_rx, |event, _, state: &mut MoonshineCompositor| {
+		.insert_source(input_rx, |event, _, state: &mut UgsCompositor| {
 			if let calloop::channel::Event::Msg(input_event) = event {
 				input::process_input(input_event, state);
 				// Flush queued Wayland events (pointer enter/motion/button, keyboard
@@ -446,7 +446,7 @@ fn run_compositor(
 	let timer = smithay::reexports::calloop::timer::Timer::from_duration(frame_interval);
 	event_loop
 		.handle()
-		.insert_source(timer, move |_event, _metadata, state: &mut MoonshineCompositor| {
+		.insert_source(timer, move |_event, _metadata, state: &mut UgsCompositor| {
 			state.render_and_export();
 			// Schedule the next frame relative to the ideal wall-clock
 			// target, not relative to "now". This absorbs render-time
@@ -500,7 +500,7 @@ fn run_compositor(
 /// Find the appropriate DRM render node.
 fn find_render_node(gpu_config: &Option<String>) -> Result<std::path::PathBuf, String> {
 	// Check environment variable override first.
-	if let Ok(node) = std::env::var("MOONSHINE_RENDER_NODE") {
+	if let Ok(node) = std::env::var("UGS_RENDER_NODE") {
 		return Ok(std::path::PathBuf::from(node));
 	}
 

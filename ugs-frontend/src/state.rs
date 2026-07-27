@@ -33,7 +33,7 @@ impl PersistentState {
 	pub(crate) fn new() -> Result<Self, ()> {
 		let path = dirs::data_dir()
 			.ok_or_else(|| tracing::error!("Failed to get data directory."))?
-			.join("moonshine")
+			.join("ultimate-gaming-server")
 			.join("state.toml");
 
 		let data = if path.exists() {

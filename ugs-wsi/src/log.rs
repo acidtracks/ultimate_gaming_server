@@ -1,16 +1,16 @@
 //! Lightweight logging for the Vulkan layer.
 //!
-//! Controlled by the `MOONSHINE_WSI_LOG` environment variable:
+//! Controlled by the `UGS_WSI_LOG` environment variable:
 //! - `error` — only errors (default)
 //! - `warn`  — errors + warnings
 //! - `info`  — errors + warnings + info
 //! - `debug` — all messages including debug
 //! - `trace` — extremely verbose (every Vulkan call)
 //!
-//! If `MOONSHINE_WSI_LOG_FILE` is set, logs are written to that file instead
+//! If `UGS_WSI_LOG_FILE` is set, logs are written to that file instead
 //! of stderr.
 //!
-//! Messages use a `[moonshine-wsi:<LEVEL>]` prefix.
+//! Messages use a `[ugs-wsi:<LEVEL>]` prefix.
 
 use std::fs::{File, OpenOptions};
 use std::io::Write;
@@ -27,16 +27,16 @@ pub enum Level {
 	Trace = 4,
 }
 
-/// Cached log level from MOONSHINE_WSI_LOG.
+/// Cached log level from UGS_WSI_LOG.
 static LOG_LEVEL: OnceLock<Level> = OnceLock::new();
 
-/// Optional log file from MOONSHINE_WSI_LOG_FILE.
+/// Optional log file from UGS_WSI_LOG_FILE.
 static LOG_FILE: OnceLock<Option<Mutex<File>>> = OnceLock::new();
 
 /// Returns the current log level (parsed once from env).
 pub fn log_level() -> Level {
 	*LOG_LEVEL.get_or_init(|| {
-		std::env::var("MOONSHINE_WSI_LOG")
+		std::env::var("UGS_WSI_LOG")
 			.ok()
 			.and_then(|s| match s.to_lowercase().as_str() {
 				"error" => Some(Level::Error),
@@ -50,10 +50,10 @@ pub fn log_level() -> Level {
 	})
 }
 
-/// Returns the log file handle, if MOONSHINE_WSI_LOG_FILE is set.
+/// Returns the log file handle, if UGS_WSI_LOG_FILE is set.
 fn log_file() -> &'static Option<Mutex<File>> {
 	LOG_FILE.get_or_init(|| {
-		std::env::var("MOONSHINE_WSI_LOG_FILE").ok().and_then(|path| {
+		std::env::var("UGS_WSI_LOG_FILE").ok().and_then(|path| {
 			OpenOptions::new()
 				.create(true)
 				.append(true)
@@ -73,7 +73,7 @@ pub fn enabled(level: Level) -> bool {
 /// Write a log message to file or stderr.
 pub fn write_log(message: &str) {
 	// Prepend a wall-clock timestamp in HH:MM:SS.mmm format so that log
-	// lines can be correlated with the Moonshine compositor's own logs.
+	// lines can be correlated with the compositor's own logs.
 	let ts = {
 		use std::time::{SystemTime, UNIX_EPOCH};
 		let dur = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
@@ -99,7 +99,7 @@ pub fn write_log(message: &str) {
 macro_rules! log_impl {
     ($level:expr, $tag:literal, $($arg:tt)*) => {
         if $crate::log::enabled($level) {
-            $crate::log::write_log(&format!(concat!("[moonshine-wsi:", $tag, "] {}"), format_args!($($arg)*)));
+            $crate::log::write_log(&format!(concat!("[ugs-wsi:", $tag, "] {}"), format_args!($($arg)*)));
         }
     };
 }

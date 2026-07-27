@@ -59,20 +59,20 @@ use wayland_client::protocol::wl_surface::WlSurface;
 use wayland_client::{Connection, Dispatch, EventQueue, QueueHandle};
 
 // ---------------------------------------------------------------------------
-// MOONSHINE_LIMITER_FILE support
+// UGS_LIMITER_FILE support
 // ---------------------------------------------------------------------------
 
-/// Cached file descriptor for `MOONSHINE_LIMITER_FILE`.
+/// Cached file descriptor for `UGS_LIMITER_FILE`.
 static LIMITER_FD: OnceLock<RawFd> = OnceLock::new();
 
 /// Read the current frame limiter override value.
 ///
-/// Opens `MOONSHINE_LIMITER_FILE` on first call (caching the fd), then reads
+/// Opens `UGS_LIMITER_FILE` on first call (caching the fd), then reads
 /// a `u32` at offset 0 via `pread` on every subsequent call.  Returns `0` if
 /// the env var is unset or the file cannot be read.
 pub fn frame_limiter_override() -> u32 {
 	let fd = *LIMITER_FD.get_or_init(|| {
-		std::env::var_os("MOONSHINE_LIMITER_FILE")
+		std::env::var_os("UGS_LIMITER_FILE")
 			.and_then(|path| {
 				let c_path = std::ffi::CString::new(path.as_encoded_bytes()).ok()?;
 				let fd = unsafe { libc::open(c_path.as_ptr(), libc::O_RDONLY) };
@@ -142,8 +142,8 @@ impl SwapchainKey {
 }
 
 use crate::dispatch::{DeviceDispatch, InstanceDispatch, VkSurface};
-use crate::proto::moonshine_swapchain::MoonshineSwapchain;
-use crate::proto::moonshine_swapchain_factory_v2::MoonshineSwapchainFactoryV2;
+use crate::proto::ugs_swapchain::UgsSwapchain;
+use crate::proto::ugs_swapchain_factory_v2::UgsSwapchainFactoryV2;
 
 // ---------------------------------------------------------------------------
 // Wayland dispatch state
@@ -177,11 +177,11 @@ impl Dispatch<WlCompositor, ()> for WaylandState {
 	}
 }
 
-impl Dispatch<MoonshineSwapchainFactoryV2, ()> for WaylandState {
+impl Dispatch<UgsSwapchainFactoryV2, ()> for WaylandState {
 	fn event(
 		_: &mut Self,
-		_: &MoonshineSwapchainFactoryV2,
-		_: crate::proto::moonshine_swapchain_factory_v2::Event,
+		_: &UgsSwapchainFactoryV2,
+		_: crate::proto::ugs_swapchain_factory_v2::Event,
 		_: &(),
 		_: &Connection,
 		_: &QueueHandle<Self>,
@@ -201,17 +201,17 @@ impl Dispatch<WlSurface, ()> for WaylandState {
 	}
 }
 
-/// `UserData` for `MoonshineSwapchain` objects = the `VkSwapchainKHR` raw handle.
-impl Dispatch<MoonshineSwapchain, u64> for WaylandState {
+/// `UserData` for `UgsSwapchain` objects = the `VkSwapchainKHR` raw handle.
+impl Dispatch<UgsSwapchain, u64> for WaylandState {
 	fn event(
 		_state: &mut Self,
-		_proxy: &MoonshineSwapchain,
-		event: crate::proto::moonshine_swapchain::Event,
+		_proxy: &UgsSwapchain,
+		event: crate::proto::ugs_swapchain::Event,
 		swapchain_key: &u64,
 		_: &Connection,
 		_: &QueueHandle<Self>,
 	) {
-		use crate::proto::moonshine_swapchain::Event;
+		use crate::proto::ugs_swapchain::Event;
 		let key = SwapchainKey::from_raw(*swapchain_key);
 		match event {
 			Event::RefreshCycle {
@@ -273,7 +273,7 @@ pub struct InstanceData {
 	pub dispatch: InstanceDispatch,
 	/// Whether the layer has a live compositor connection.
 	pub status: LayerStatus,
-	/// Connection to the Moonshine Wayland compositor.
+	/// Connection to the Wayland compositor.
 	/// Wrapped in Arc<Mutex> so that vkQueuePresentKHR can dispatch Wayland
 	/// events without holding the INSTANCE_MAP lock.
 	pub wayland: Option<Arc<Mutex<WaylandConnection>>>,
@@ -288,17 +288,17 @@ pub struct InstanceData {
 pub struct CompositorCaps {
 	/// The bound version of `wl_compositor`.
 	pub _compositor_version: u32,
-	/// The bound version of `moonshine_swapchain_factory_v2`.
+	/// The bound version of `ugs_swapchain_factory_v2`.
 	pub _factory_version: u32,
 	/// Whether the compositor supports HDR output.
 	pub hdr_supported: bool,
 }
 
-/// Live connection to the Moonshine compositor Wayland socket.
+/// Live connection to the compositor's Wayland socket.
 pub struct WaylandConnection {
 	pub connection: Connection,
 	pub compositor: WlCompositor,
-	pub swapchain_factory: MoonshineSwapchainFactoryV2,
+	pub swapchain_factory: UgsSwapchainFactoryV2,
 	pub caps: CompositorCaps,
 	pub event_queue: EventQueue<WaylandState>,
 	pub qh: QueueHandle<WaylandState>,
@@ -355,7 +355,7 @@ pub struct DeviceData {
 // ---------------------------------------------------------------------------
 
 pub struct SurfaceData {
-	/// The `wl_surface` on the Moonshine compositor associated with this
+	/// The `wl_surface` on the compositor associated with this
 	/// tracked Vulkan surface.
 	///
 	/// Only XWayland bypass surfaces are tracked; native Wayland surfaces
@@ -395,8 +395,8 @@ pub struct SwapchainData {
 	pub _image_count: u32,
 	pub _extent: ash::vk::Extent2D,
 	pub _surface: VkSurface,
-	/// The `moonshine_swapchain` protocol object.
-	pub ms_swapchain: Option<MoonshineSwapchain>,
+	/// The `ugs_swapchain` protocol object.
+	pub ms_swapchain: Option<UgsSwapchain>,
 	/// Compositor refresh period in nanoseconds (updated by refresh_cycle event).
 	pub refresh_cycle_ns: u64,
 	/// Set to true when the compositor fires the `retired` event.

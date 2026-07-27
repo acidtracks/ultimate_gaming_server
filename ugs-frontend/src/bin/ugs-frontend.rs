@@ -44,7 +44,7 @@ struct Args {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default)]
 struct Config {
-	/// Name of the Moonshine host.
+	/// Name of the Ultimate Gaming Server host.
 	name: String,
 	/// Address to bind to.
 	address: String,
@@ -64,7 +64,7 @@ struct Config {
 impl Default for Config {
 	fn default() -> Self {
 		Self {
-			name: "Moonshine".to_string(),
+			name: "Ultimate Gaming Server".to_string(),
 			address: "0.0.0.0".to_string(),
 			webserver: WebserverConfig::default(),
 			stream: StreamConfig::default(),
@@ -100,7 +100,7 @@ async fn main() -> Result<(), ()> {
 
 	tracing_subscriber::registry()
 		.with(tracing_subscriber::fmt::layer().with_ansi(std::io::stdout().is_terminal()))
-		.with(EnvFilter::try_from_env("MOONSHINE_LOG").unwrap_or_else(|_| EnvFilter::new("error")))
+		.with(EnvFilter::try_from_env("UGS_LOG").unwrap_or_else(|_| EnvFilter::new("error")))
 		.init();
 
 	let mut config = Config::load(&args.config)?;
@@ -163,7 +163,7 @@ async fn main() -> Result<(), ()> {
 
 	let _discovery = MdnsDiscovery::spawn(&config.address, config.webserver.port, &config.name);
 
-	tracing::info!("Moonshine frontend is ready and waiting for connections.");
+	tracing::info!("Ultimate Gaming Server frontend is ready and waiting for connections.");
 
 	shutdown.wait_shutdown_triggered().await;
 	drop((_rtsp_server, _webserver, _discovery));

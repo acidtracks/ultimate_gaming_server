@@ -11,7 +11,7 @@ use smithay::input::pointer::{AxisFrame, ButtonEvent, MotionEvent, RelativeMotio
 use smithay::utils::{Logical, Point, SERIAL_COUNTER};
 use smithay::wayland::pointer_constraints::{with_pointer_constraint, PointerConstraint};
 
-use crate::session::compositor::state::MoonshineCompositor;
+use crate::session::compositor::state::UgsCompositor;
 
 /// Input events sent from the control stream to the compositor.
 ///
@@ -49,7 +49,7 @@ pub(crate) enum CompositorInputEvent {
 /// Called on the compositor's calloop thread when the channel source fires.
 /// Events are injected directly into the Smithay Seat — no libei needed
 /// since we *are* the compositor.
-pub(crate) fn process_input(event: CompositorInputEvent, state: &mut MoonshineCompositor) {
+pub(crate) fn process_input(event: CompositorInputEvent, state: &mut UgsCompositor) {
 	let serial = SERIAL_COUNTER.next_serial();
 	let time = state.clock.now().as_millis();
 
@@ -242,7 +242,7 @@ pub(crate) fn process_input(event: CompositorInputEvent, state: &mut MoonshineCo
 /// Gamescope: expands cursor bounds when a dropdown/override window is active
 /// so the cursor can move within the dropdown area without being clamped
 /// to the output bounds.
-fn clamp_cursor(state: &mut MoonshineCompositor) {
+fn clamp_cursor(state: &mut UgsCompositor) {
 	let output_size = state
 		.output
 		.current_mode()
@@ -285,9 +285,9 @@ fn clamp_cursor(state: &mut MoonshineCompositor) {
 /// 2. If override_surface is active (WSI bypass), route to the focused game window.
 /// 3. Otherwise, find the surface under the cursor normally.
 fn find_surface_under(
-	state: &MoonshineCompositor,
+	state: &UgsCompositor,
 ) -> Option<(
-	<MoonshineCompositor as smithay::input::SeatHandler>::PointerFocus,
+	<UgsCompositor as smithay::input::SeatHandler>::PointerFocus,
 	Point<f64, Logical>,
 )> {
 	// Priority 1: Override window (dropdown) is active — route to it.

@@ -83,7 +83,7 @@ async fn main() -> Result<(), ()> {
 
 	tracing_subscriber::registry()
 		.with(tracing_subscriber::fmt::layer().with_ansi(std::io::stdout().is_terminal()))
-		.with(EnvFilter::try_from_env("MOONSHINE_LOG").unwrap_or_else(|_| EnvFilter::new("error")))
+		.with(EnvFilter::try_from_env("UGS_LOG").unwrap_or_else(|_| EnvFilter::new("error")))
 		.init();
 
 	let config = Config::load(&args.config)?;

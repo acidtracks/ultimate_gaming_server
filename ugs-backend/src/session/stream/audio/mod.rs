@@ -216,7 +216,7 @@ impl AudioStream {
 		// Create the socket directory for the PulseAudio server.
 		let pulse_socket_dir = dirs::runtime_dir()
 			.ok_or_else(|| tracing::error!("Failed to get runtime directory for PulseAudio socket"))?
-			.join("moonshine/pulse");
+			.join("ultimate-gaming-server/pulse");
 		std::fs::create_dir_all(&pulse_socket_dir)
 			.map_err(|e| tracing::error!("Failed to create pulse socket directory: {e}"))?;
 		let pulse_socket_path = pulse_socket_dir.join("native");

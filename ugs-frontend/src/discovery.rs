@@ -6,7 +6,7 @@ use network_interface::NetworkInterfaceConfig;
 
 const SERVICE_TYPE: &str = "_nvstream._tcp.local.";
 
-/// Advertises the Moonshine service over mDNS until dropped.
+/// Advertises the Ultimate Gaming Server service over mDNS until dropped.
 ///
 /// This embeds its own responder (no avahi-daemon required). It coexists with a
 /// running avahi-daemon: both bind UDP 5353 with SO_REUSEPORT, and we advertise a
@@ -28,7 +28,7 @@ impl MdnsDiscovery {
 				fullname,
 			},
 			Err(e) => {
-				tracing::error!("Failed to advertise Moonshine service: {e}");
+				tracing::error!("Failed to advertise Ultimate Gaming Server service: {e}");
 				Self {
 					daemon: None,
 					fullname: String::new(),
@@ -44,7 +44,7 @@ fn register(address: &str, port: u16, name: &str) -> Result<(ServiceDaemon, Stri
 	let machine_name = gethostname::gethostname();
 	let machine_name = machine_name.to_string_lossy();
 	let machine_name = machine_name.split('.').next().unwrap_or("host");
-	let hostname = format!("{machine_name}-moonshine.local.");
+	let hostname = format!("{machine_name}-ultimate-gaming-server.local.");
 
 	let mode = advertise_mode(address);
 	let mut service = match mode {

@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Moonshine systemd service startup script
+# Ultimate Gaming Server systemd service startup script
 #
 # This script sets up the required environment variables before launching either the
 # ugs-backend or ugs-frontend binary. It's designed to work with systemd template
@@ -8,7 +8,7 @@
 # the target user via the User= directive.
 #
 # Usage: start-ugs.sh <binary> [binary arguments...]
-#   e.g. start-ugs.sh /usr/bin/ugs-backend /home/user/.config/moonshine/config.toml
+#   e.g. start-ugs.sh /usr/bin/ugs-backend /home/user/.config/ultimate-gaming-server/config.toml
 #   The binary path and all arguments after it are passed through unchanged.
 #
 # The script sets:
@@ -56,7 +56,7 @@ if [ ! -S "$DBUS_SOCKET" ]; then
 fi
 
 # Log environment for debugging.
-echo "Moonshine starting with:" >&2
+echo "Ultimate Gaming Server starting with:" >&2
 echo "  User: $USERNAME (UID $USER_UID)" >&2
 echo "  Binary + arguments: $*" >&2
 echo "  XDG_RUNTIME_DIR: $XDG_RUNTIME_DIR" >&2

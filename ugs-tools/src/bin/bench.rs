@@ -25,7 +25,7 @@ use ugs_backend::session::SessionKeys;
 use ugs_backend::ShutdownReason;
 
 #[derive(Parser, Debug)]
-#[command(name = "ugs-bench", about = "Benchmark Moonshine's encoding pipeline")]
+#[command(name = "ugs-bench", about = "Benchmark Ultimate Gaming Server's encoding pipeline")]
 struct Args {
 	/// Command to run (application to spawn).
 	command: Vec<String>,
@@ -220,7 +220,7 @@ impl StatsAccumulator {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
 	tracing_subscriber::registry()
 		.with(tracing_subscriber::fmt::layer())
-		.with(EnvFilter::try_from_env("MOONSHINE_LOG").unwrap_or_else(|_| EnvFilter::new("info")))
+		.with(EnvFilter::try_from_env("UGS_LOG").unwrap_or_else(|_| EnvFilter::new("info")))
 		.init();
 
 	let args = Args::parse();
@@ -237,7 +237,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let video_format = parse_codec(&args.codec);
 	let encoder_backend = parse_encoder(&args.encoder);
 
-	tracing::info!("Starting Moonshine benchmark");
+	tracing::info!("Starting Ultimate Gaming Server benchmark");
 	tracing::info!("  command:    {}", args.command.join(" "));
 	tracing::info!("  resolution: {}x{}", width, height);
 	tracing::info!("  fps:        {}", args.fps);

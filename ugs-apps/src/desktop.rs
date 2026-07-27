@@ -27,7 +27,7 @@ pub struct DesktopApplicationScannerConfig {
 	#[serde(default = "default_false")]
 	pub include_terminal: bool,
 
-	/// Whether to resolve desktop entry icons into Moonshine boxart paths.
+	/// Whether to resolve desktop entry icons into boxart paths.
 	#[serde(default = "default_true")]
 	pub resolve_icons: bool,
 
@@ -683,20 +683,20 @@ mod tests {
 	fn parses_launchable_desktop_entry() {
 		let tempdir = tempdir().unwrap();
 		let app_dir = tempdir.path().join("applications");
-		let desktop_file = app_dir.join("moonshine-game.desktop");
+		let desktop_file = app_dir.join("test-game.desktop");
 		write_file(
 			&desktop_file,
 			r#"
 [Desktop Entry]
 Type=Application
-Name=Moonshine Game
+Name=Test Game
 Exec=/usr/bin/example --flag %U %%done
 "#,
 		);
 
 		let applications = scan_desktop_applications(&scanner_config(vec![app_dir])).unwrap();
 		assert_eq!(applications.len(), 1);
-		assert_eq!(applications[0].title, "Moonshine Game");
+		assert_eq!(applications[0].title, "Test Game");
 		assert_eq!(applications[0].command, vec!["/usr/bin/example", "--flag", "%done"]);
 	}
 
@@ -805,7 +805,7 @@ Exec=/usr/bin/duplicate --run
 		let app_dir = tempdir.path().join("applications");
 		let icon_root = tempdir.path().join("data/icons/hicolor/128x128/apps");
 		let explicit_icon = tempdir.path().join("explicit.png");
-		let named_icon = icon_root.join("moonshine.png");
+		let named_icon = icon_root.join("test-icon.png");
 		write_file(&explicit_icon, "png");
 		write_file(&named_icon, "png");
 
@@ -833,7 +833,7 @@ Icon={}
 Type=Application
 Name=Named Icon
 Exec=/usr/bin/named
-Icon=moonshine
+Icon=test-icon
 "#,
 		);
 
@@ -861,7 +861,7 @@ Icon=moonshine
 	fn try_exec_uses_path_lookup() {
 		let tempdir = tempdir().unwrap();
 		let bin_dir = tempdir.path().join("bin");
-		let executable = bin_dir.join("moonshine-test");
+		let executable = bin_dir.join("test-executable");
 		write_file(&executable, "#!/bin/sh\n");
 
 		#[cfg(unix)]
@@ -883,7 +883,7 @@ Icon=moonshine
 Type=Application
 Name=Path Lookup
 Exec=/usr/bin/ok
-TryExec=moonshine-test
+TryExec=test-executable
 "#,
 		);
 
