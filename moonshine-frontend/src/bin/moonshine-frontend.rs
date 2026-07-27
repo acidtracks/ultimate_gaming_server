@@ -10,8 +10,8 @@ use std::time::Duration;
 
 use async_shutdown::ShutdownManager;
 use clap::Parser;
-use moonshine_apps::ApplicationConfig;
-use moonshine_apps::ApplicationScannerConfig;
+use ugs_apps::ApplicationConfig;
+use ugs_apps::ApplicationScannerConfig;
 use serde::Deserialize;
 use tokio::signal::unix::{signal, SignalKind};
 use tracing_subscriber::layer::SubscriberExt;
@@ -107,10 +107,10 @@ async fn main() -> Result<(), ()> {
 	let mut config = Config::load(&args.config)?;
 	tracing::debug!("Using configuration:\n{config:#?}");
 
-	let scanned_applications = moonshine_apps::scan_applications(&config.application_scanners);
+	let scanned_applications = ugs_apps::scan_applications(&config.application_scanners);
 	tracing::debug!("Adding scanned applications:\n{scanned_applications:#?}");
 	config.applications.extend(scanned_applications);
-	moonshine_apps::resolve_missing_boxart(&mut config.applications);
+	ugs_apps::resolve_missing_boxart(&mut config.applications);
 
 	let shutdown = ShutdownManager::new();
 	tokio::spawn({

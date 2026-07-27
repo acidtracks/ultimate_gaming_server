@@ -1,5 +1,5 @@
 [package]
-name = "moonshine-apps"
+name = "ugs-apps"
 version.workspace = true
 edition = "2021"
 

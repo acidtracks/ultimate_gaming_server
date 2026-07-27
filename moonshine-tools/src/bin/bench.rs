@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use async_shutdown::ShutdownManager;
 use clap::Parser;
-use moonshine_apps::ApplicationConfig;
+use ugs_apps::ApplicationConfig;
 use moonshine_backend::session::compositor::CompositorConfig;
 use moonshine_backend::session::manager::SessionManager;
 use moonshine_backend::session::stream::audio::AudioChannels;

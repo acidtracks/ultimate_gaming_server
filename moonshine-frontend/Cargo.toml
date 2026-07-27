@@ -20,7 +20,7 @@ hyper = { version = "1.10.1", features = ["server", "http1"] }
 hyper-util = { version = "0.1.20", features = ["tokio"] }
 image = "0.25.10"
 mdns-sd = "0.20.0"
-moonshine-apps = { path = "../moonshine-apps" }
+ugs-apps = { path = "../ugs-apps" }
 moonshine-backend = { path = "../moonshine-backend" }
 network-interface = "2.0.5"
 notify-rust = "4.17.0"

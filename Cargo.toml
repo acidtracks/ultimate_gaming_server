@@ -1,5 +1,5 @@
 [workspace]
-members = ["moonshine-apps", "moonshine-backend", "moonshine-encoders", "moonshine-frontend", "moonshine-tools", "moonshine-wsi", "ugs-interop"]
+members = ["moonshine-backend", "moonshine-encoders", "moonshine-frontend", "moonshine-tools", "moonshine-wsi", "ugs-apps", "ugs-interop"]
 resolver = "2"
 
 [workspace.package]

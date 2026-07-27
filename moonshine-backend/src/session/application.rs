@@ -9,7 +9,7 @@ use zbus::proxy::SignalStream;
 use zbus::{Connection, MatchRule, MessageStream, Proxy};
 use zvariant::OwnedObjectPath;
 
-pub use moonshine_apps::ApplicationConfig;
+pub use ugs_apps::ApplicationConfig;
 
 use crate::session::manager::SessionShutdownReason;
 

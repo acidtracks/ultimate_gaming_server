@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use zvariant::Type;
 
-use moonshine_apps::ApplicationConfig;
+use ugs_apps::ApplicationConfig;
 use moonshine_encoders::{VideoChromaSampling, VideoDynamicRange, VideoFormat};
 
 use crate::session::compositor::CompositorConfig;
