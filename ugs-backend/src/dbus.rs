@@ -1,4 +1,4 @@
-//! D-Bus service boundary (`org.moonshine.Backend`) exposing `SessionManager` to
+//! D-Bus service boundary (`org.ugs.Backend`) exposing `SessionManager` to
 //! `ugs-frontend`.
 //!
 //! The wire types here (`*Dto`) exist because the in-process domain types either use
@@ -31,8 +31,8 @@ use crate::session::stream::control::ControlStreamConfig;
 use crate::session::stream::video::{VideoStreamConfig, VideoStreamContext};
 use crate::session::{SessionContext, SessionKeyData, SessionKeys};
 
-pub const SERVICE_NAME: &str = "org.moonshine.Backend";
-pub const OBJECT_PATH: &str = "/org/moonshine/Backend";
+pub const SERVICE_NAME: &str = "org.ugs.Backend";
+pub const OBJECT_PATH: &str = "/org/ugs/Backend";
 
 /// `boxart`/`stdout`/`stderr` use `""` for "unset" instead of `zvariant::Optional` — D-Bus has
 /// no native nullability and none of these three are ever meaningfully the empty string.
@@ -571,7 +571,7 @@ fn reconfigure_outcome_to_u8(outcome: ReconfigureOutcome) -> u8 {
 	}
 }
 
-/// D-Bus-facing wrapper around `SessionManager`, exposed as `org.moonshine.Backend`.
+/// D-Bus-facing wrapper around `SessionManager`, exposed as `org.ugs.Backend`.
 pub struct BackendService {
 	session_manager: SessionManager,
 	compositor_config: CompositorConfig,
@@ -586,7 +586,7 @@ impl BackendService {
 	}
 }
 
-#[zbus::interface(name = "org.moonshine.Backend")]
+#[zbus::interface(name = "org.ugs.Backend")]
 impl BackendService {
 	/// Whether the backend's GPU supports HDR-capable render formats.
 	async fn get_capabilities(&self) -> bool {

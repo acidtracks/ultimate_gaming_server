@@ -23,13 +23,13 @@ const SESSION_SHUTDOWN_TIMEOUT_SECS: u64 = 10;
 /// Errors returned by `SessionManager`'s public API.
 ///
 /// Named explicitly (rather than a bare `()`) because these cross the D-Bus boundary between
-/// `ugs-frontend` and `ugs-backend` as real `org.moonshine.Backend.*` method errors
+/// `ugs-frontend` and `ugs-backend` as real `org.ugs.Backend.*` method errors
 /// (see the `zbus::DBusError` derive below), where the caller needs to distinguish e.g. a
 /// rejected state-machine transition from an actual launch failure. The `ZBus` variant is what a
 /// `ugs-frontend` proxy call falls back to for any D-Bus-transport-level failure (the
 /// connection itself, not a rejected call) — see its generated `From<zbus::Error>` impl.
 #[derive(Debug, zbus::DBusError)]
-#[zbus(prefix = "org.moonshine.Backend")]
+#[zbus(prefix = "org.ugs.Backend")]
 pub enum SessionError {
 	/// No session exists for an operation that requires one.
 	NoSession,

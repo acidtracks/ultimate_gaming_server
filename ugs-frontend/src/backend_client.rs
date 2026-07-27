@@ -1,4 +1,4 @@
-//! D-Bus client stub for `org.moonshine.Backend`, generated from the same interface shape
+//! D-Bus client stub for `org.ugs.Backend`, generated from the same interface shape
 //! `ugs-backend` exposes (see `ugs_backend::dbus`).
 
 use ugs_backend::dbus::{AudioStreamContextDto, OBJECT_PATH, SERVICE_NAME};
@@ -6,9 +6,9 @@ use ugs_backend::dbus::{ConfigDiffDto, ReconfigurableConfigDto};
 use ugs_backend::dbus::{SessionContextDto, SessionKeyDataDto, VideoStreamContextDto};
 
 #[zbus::proxy(
-	interface = "org.moonshine.Backend",
-	default_service = "org.moonshine.Backend",
-	default_path = "/org/moonshine/Backend"
+	interface = "org.ugs.Backend",
+	default_service = "org.ugs.Backend",
+	default_path = "/org/ugs/Backend"
 )]
 pub trait Backend {
 	/// Whether the backend's GPU supports HDR-capable render formats.

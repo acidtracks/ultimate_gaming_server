@@ -1,7 +1,7 @@
 //! `ugs-frontend` — the GameStream network-facing service.
 //!
 //! Owns pairing, the HTTP(S) GameStream API, RTSP negotiation, and mDNS advertisement. Talks to
-//! `ugs-backend` over `org.moonshine.Backend` on the D-Bus session bus for everything that
+//! `ugs-backend` over `org.ugs.Backend` on the D-Bus session bus for everything that
 //! touches the compositor/session state machine.
 
 use std::io::IsTerminal;

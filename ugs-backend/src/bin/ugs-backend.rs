@@ -1,7 +1,7 @@
 //! `ugs-backend` — the streaming engine service.
 //!
 //! Owns the compositor, session state machine, and video/audio/control pipelines. Exposes
-//! `org.moonshine.Backend` on the D-Bus session bus for `ugs-frontend` to drive.
+//! `org.ugs.Backend` on the D-Bus session bus for `ugs-frontend` to drive.
 
 use std::io::IsTerminal;
 use std::path::PathBuf;
