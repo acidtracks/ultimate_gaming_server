@@ -649,4 +649,5 @@ fn score_icon_path(path: &Path) -> i32 {
 }
 
 #[cfg(test)]
+#[path = "tests/desktop.rs"]
 mod tests;

@@ -54,4 +54,5 @@ pub enum ReconfigureOutcome {
 }
 
 #[cfg(test)]
+#[path = "tests/reconfigure.rs"]
 mod tests;

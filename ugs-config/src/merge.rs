@@ -44,4 +44,5 @@ pub fn merge_reconfigurable_toml(raw: &str, candidate: &ReconfigurableConfigDto)
 }
 
 #[cfg(test)]
+#[path = "tests/merge.rs"]
 mod tests;

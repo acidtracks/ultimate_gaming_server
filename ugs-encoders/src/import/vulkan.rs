@@ -88,4 +88,5 @@ impl VulkanFrameImporter {
 }
 
 #[cfg(test)]
+#[path = "../tests/import_vulkan.rs"]
 mod tests;

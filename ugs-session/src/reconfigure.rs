@@ -35,4 +35,5 @@ pub fn diff(current: &ReconfigurableConfig, candidate: &ReconfigurableConfig) ->
 }
 
 #[cfg(test)]
+#[path = "tests/reconfigure.rs"]
 mod tests;

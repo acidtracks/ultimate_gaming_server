@@ -947,4 +947,5 @@ impl Dispatch<wp_color_representation_surface_v1::WpColorRepresentationSurfaceV1
 }
 
 #[cfg(test)]
+#[path = "tests/color_management.rs"]
 mod tests;

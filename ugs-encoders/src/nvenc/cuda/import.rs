@@ -284,4 +284,5 @@ impl Drop for CudaImporter {
 }
 
 #[cfg(test)]
+#[path = "../../tests/nvenc_cuda_import.rs"]
 mod tests;

@@ -365,4 +365,5 @@ impl Drop for DmaBufImporter {
 }
 
 #[cfg(test)]
+#[path = "tests/dmabuf.rs"]
 mod tests;

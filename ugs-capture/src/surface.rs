@@ -713,4 +713,5 @@ unsafe fn try_xwayland_bypass(
 }
 
 #[cfg(test)]
+#[path = "tests/surface.rs"]
 mod tests;

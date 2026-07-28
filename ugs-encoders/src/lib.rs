@@ -177,4 +177,5 @@ impl TryFrom<u32> for VideoChromaSampling {
 }
 
 #[cfg(test)]
+#[path = "tests/lib.rs"]
 mod tests;

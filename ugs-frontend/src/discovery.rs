@@ -165,4 +165,5 @@ fn advertise_mode(address: &str) -> Advertise {
 }
 
 #[cfg(test)]
+#[path = "tests/discovery.rs"]
 mod tests;

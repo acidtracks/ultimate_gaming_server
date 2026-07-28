@@ -324,4 +324,5 @@ impl FocusState {
 }
 
 #[cfg(test)]
+#[path = "tests/focus.rs"]
 mod tests;

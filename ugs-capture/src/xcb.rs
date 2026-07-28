@@ -455,4 +455,5 @@ pub(crate) unsafe fn xcb_get_largest_obscuring_child(
 }
 
 #[cfg(test)]
+#[path = "tests/xcb.rs"]
 mod tests;

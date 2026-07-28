@@ -957,4 +957,5 @@ impl VideoPipelineInner {
 }
 
 #[cfg(test)]
+#[path = "../../tests/video_pipeline.rs"]
 mod tests;

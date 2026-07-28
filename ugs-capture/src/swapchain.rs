@@ -641,4 +641,5 @@ pub unsafe extern "C" fn get_past_presentation_timing(
 }
 
 #[cfg(test)]
+#[path = "tests/swapchain.rs"]
 mod tests;

@@ -74,4 +74,5 @@ pub fn atomic_write(path: &Path, contents: &str) -> Result<(), String> {
 }
 
 #[cfg(test)]
+#[path = "tests/lib.rs"]
 mod tests;

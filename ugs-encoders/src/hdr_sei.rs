@@ -353,4 +353,5 @@ fn inject_av1_metadata(data: &[u8], m: &HdrMetadata) -> Vec<u8> {
 }
 
 #[cfg(test)]
+#[path = "tests/hdr_sei.rs"]
 mod tests;

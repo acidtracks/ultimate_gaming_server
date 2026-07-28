@@ -2130,4 +2130,5 @@ impl XwmHandler for UgsCompositor {
 }
 
 #[cfg(test)]
+#[path = "tests/handlers.rs"]
 mod tests;
