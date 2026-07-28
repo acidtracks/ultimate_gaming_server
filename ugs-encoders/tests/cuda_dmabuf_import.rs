@@ -31,9 +31,9 @@ use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Instant;
-use ugs_encoders::nvenc::cuda::{ffi, CudaContext, CudaImporter};
 use ugs_encoders::dmabuf::{DmaBufImporter, DmaBufPlane};
 use ugs_encoders::frame::{ExportedFrame, ExportedPlane};
+use ugs_encoders::nvenc::cuda::{ffi, CudaContext, CudaImporter};
 
 const RENDER_NODE: &str = "/dev/dri/renderD128";
 

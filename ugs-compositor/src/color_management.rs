@@ -27,8 +27,8 @@ use smithay::reexports::wayland_protocols::wp::color_representation::v1::server:
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::reexports::wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
-use ugs_interop::frame::{FrameColorSpace, HdrMetadata};
 use crate::state::UgsCompositor;
+use ugs_interop::frame::{FrameColorSpace, HdrMetadata};
 
 // ---------------------------------------------------------------------------
 // Data types
@@ -191,11 +191,10 @@ impl ColorManagementState {
 		// Advertise wp_color_manager_v1 (protocol version 1).
 		display.create_global::<UgsCompositor, wp_color_manager_v1::WpColorManagerV1, _>(1, ());
 		// Advertise wp_color_representation_manager_v1 (protocol version 1).
-		display
-			.create_global::<UgsCompositor, wp_color_representation_manager_v1::WpColorRepresentationManagerV1, _>(
-				1,
-				(),
-			);
+		display.create_global::<UgsCompositor, wp_color_representation_manager_v1::WpColorRepresentationManagerV1, _>(
+			1,
+			(),
+		);
 
 		Self {
 			pending: HashMap::new(),
@@ -737,9 +736,7 @@ impl Dispatch<wp_image_description_v1::WpImageDescriptionV1, ImageDescriptionUse
 // wp_image_description_info_v1 — no client requests (events only)
 // ---------------------------------------------------------------------------
 
-impl Dispatch<wp_image_description_info_v1::WpImageDescriptionInfoV1, ImageDescriptionInfoData>
-	for UgsCompositor
-{
+impl Dispatch<wp_image_description_info_v1::WpImageDescriptionInfoV1, ImageDescriptionInfoData> for UgsCompositor {
 	fn request(
 		_state: &mut Self,
 		_client: &Client,
@@ -826,9 +823,7 @@ impl Dispatch<wp_color_management_surface_feedback_v1::WpColorManagementSurfaceF
 // wp_image_description_creator_icc_v1 — stub (not supported)
 // ---------------------------------------------------------------------------
 
-impl Dispatch<wp_image_description_creator_icc_v1::WpImageDescriptionCreatorIccV1, IccCreatorData>
-	for UgsCompositor
-{
+impl Dispatch<wp_image_description_creator_icc_v1::WpImageDescriptionCreatorIccV1, IccCreatorData> for UgsCompositor {
 	fn request(
 		_state: &mut Self,
 		_client: &Client,
@@ -952,45 +947,4 @@ impl Dispatch<wp_color_representation_surface_v1::WpColorRepresentationSurfaceV1
 }
 
 #[cfg(test)]
-mod tests {
-	use super::{FrameColorSpace, ImageDescription, Primaries, TransferFunction};
-
-	#[test]
-	fn srgb_helper_maps_to_srgb_frame_color_space() {
-		assert_eq!(ImageDescription::srgb().to_frame_color_space(), FrameColorSpace::Srgb);
-	}
-
-	#[test]
-	fn bt2020_pq_helper_maps_to_bt2020pq_frame_color_space() {
-		let desc = ImageDescription::bt2020_pq();
-		assert_eq!(desc.primaries, Primaries::Bt2020);
-		assert_eq!(desc.transfer_function, TransferFunction::St2084Pq);
-		assert_eq!(desc.to_frame_color_space(), FrameColorSpace::Bt2020Pq);
-	}
-
-	#[test]
-	fn scrgb_linear_helper_maps_to_scrgb_frame_color_space() {
-		let desc = ImageDescription::scrgb_linear();
-		// scRGB uses BT.709 primaries, which share values with sRGB.
-		assert_eq!(desc.primaries, Primaries::Srgb);
-		assert_eq!(desc.transfer_function, TransferFunction::ScrgbLinear);
-		assert_eq!(desc.to_frame_color_space(), FrameColorSpace::ScrgbLinear);
-	}
-
-	#[test]
-	fn unrecognized_color_combination_falls_back_to_sdr() {
-		// Gamma22 with BT.2020 primaries is nonsensical; the fallback arm must
-		// route such descriptors to Srgb so SDR behaviour is preserved rather
-		// than misclassifying them as HDR.
-		let desc = ImageDescription {
-			primaries: Primaries::Bt2020,
-			transfer_function: TransferFunction::Gamma22,
-			max_cll: None,
-			max_fall: None,
-			mastering_luminance: None,
-			mastering_primaries: None,
-			white_point: None,
-		};
-		assert_eq!(desc.to_frame_color_space(), FrameColorSpace::Srgb);
-	}
-}
+mod tests;

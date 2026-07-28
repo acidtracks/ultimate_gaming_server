@@ -11,9 +11,9 @@ use std::sync::Arc;
 use async_shutdown::ShutdownManager;
 use tokio::sync::{broadcast, mpsc, watch, Notify};
 
+use crate::SessionKeysReceiver;
 use ugs_interop::frame::{ExportedFrame, FrameColorSpace, HdrMetadata, HdrModeState};
 use ugs_interop::shutdown::SessionShutdownReason;
-use crate::SessionKeysReceiver;
 
 use crate::video::packetizer::Packetizer;
 use crate::video::shard_batch::ShardBatch;
@@ -576,8 +576,12 @@ impl VideoPipelineInner {
 										.unwrap()
 										.export_output_buffer_opaque_fd()
 										.and_then(|(fd, size)| {
-											ugs_encoders::nvenc::cuda::CudaVulkanBuffer::import(cuda_ctx.clone(), fd, size)
-												.map_err(|e| format!("CUDA import of Vulkan output buffer failed: {e}"))
+											ugs_encoders::nvenc::cuda::CudaVulkanBuffer::import(
+												cuda_ctx.clone(),
+												fd,
+												size,
+											)
+											.map_err(|e| format!("CUDA import of Vulkan output buffer failed: {e}"))
 										});
 									match export_result {
 										Ok(buf) => cuda_vulkan_buffer = Some(buf),
@@ -953,14 +957,4 @@ impl VideoPipelineInner {
 }
 
 #[cfg(test)]
-mod tests {
-	use super::{BT2408_SDR_REFERENCE_NITS, SCRGB_REFERENCE_WHITE_NITS};
-
-	#[test]
-	fn sdr_reference_white_constants_match_specs() {
-		// scRGB (IEC 61966-2-2): 1.0 == 80 cd/m².
-		assert_eq!(SCRGB_REFERENCE_WHITE_NITS, 80.0);
-		// ITU-R BT.2408: 203 cd/m² diffuse white for SDR-in-HDR.
-		assert_eq!(BT2408_SDR_REFERENCE_NITS, 203.0);
-	}
-}
+mod tests;
