@@ -52,9 +52,9 @@ impl Default for Config {
 
 /// Read `path`, falling back to `<path>.bak` if the primary file is missing, unreadable, or
 /// isn't valid TOML at all (e.g. a write from `ugs-frontend`'s reconfiguration HTTP flow that
-/// was interrupted before its atomic rename could apply). See
-/// `ugs_frontend::config_file`'s module docs -- that's the only writer of this shared file, but
-/// both readers need this same fallback since neither owns it.
+/// was interrupted before its atomic rename could apply). See `ugs_config`'s module docs --
+/// that's the only writer of this shared file, but both readers need this same fallback since
+/// neither owns it.
 fn read_config_with_fallback(path: &PathBuf) -> Result<String, ()> {
 	match std::fs::read_to_string(path) {
 		Ok(contents) if toml::from_str::<toml::Value>(&contents).is_ok() => return Ok(contents),

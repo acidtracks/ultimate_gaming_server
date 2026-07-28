@@ -21,13 +21,13 @@ use ugs_apps::ApplicationConfig;
 use ugs_apps::ApplicationScannerConfig;
 
 use ugs_backend::ShutdownReason;
-use ugs_frontend::discovery::MdnsDiscovery;
-use ugs_frontend::tls;
 use ugs_protocol::backend_client;
 use ugs_protocol::clients::ClientManager;
+use ugs_protocol::discovery::MdnsDiscovery;
 use ugs_protocol::rtsp::RtspServer;
 use ugs_protocol::service::{GameStreamService, WebserverConfig};
 use ugs_protocol::tls::build_server_config;
+use ugs_protocol::tls_bootstrap;
 use ugs_stream::StreamConfig;
 
 /// How long to wait between retries while the backend's D-Bus name isn't reachable yet.
@@ -131,7 +131,8 @@ async fn main() -> Result<(), ()> {
 		}
 	});
 
-	let (cert, pkey) = tls::load_or_create_certificate(&config.webserver.certificate, &config.webserver.private_key)?;
+	let (cert, pkey) =
+		tls_bootstrap::load_or_create_certificate(&config.webserver.certificate, &config.webserver.private_key)?;
 
 	tracing::info!("Connecting to ugs-backend...");
 	let backend = backend_client::connect(BACKEND_CONNECT_RETRY_INTERVAL, BACKEND_CONNECT_MAX_ATTEMPTS).await?;

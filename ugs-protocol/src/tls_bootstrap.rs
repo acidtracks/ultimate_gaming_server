@@ -1,6 +1,6 @@
 //! One-time self-signed TLS certificate bootstrap for the composition root. The actual TLS
-//! policy (lenient GameStream-compatible client-cert verifier) lives in `ugs-protocol::tls`;
-//! generic transport (`TlsAcceptor`) lives in `ugs-webserver`.
+//! policy (lenient GameStream-compatible client-cert verifier) lives in the sibling [`crate::tls`]
+//! module; generic transport (`TlsAcceptor`) lives in `ugs-webserver`.
 
 use std::io::Write;
 use std::path::Path;
