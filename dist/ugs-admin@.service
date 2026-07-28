@@ -1,0 +1,17 @@
+[Unit]
+Description=Ultimate Gaming Server admin — web administration UI.
+# Ordering only — ugs-admin retries its D-Bus connection to org.ugs.Backend
+# on startup (see backend_client::connect), so it tolerates the backend
+# still being mid-startup (GPU/compositor probe) even once systemd considers this unit active.
+After=ugs-backend@%i.service
+Wants=ugs-backend@%i.service
+
+[Service]
+User=%i
+Group=%i
+ExecStart=/usr/bin/start-ugs.sh /usr/bin/ugs-admin /home/%i/.config/ultimate-gaming-server/config.toml
+Environment=UGS_LOG=ugs_admin=info
+Restart=always
+
+[Install]
+WantedBy=default.target

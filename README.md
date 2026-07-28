@@ -65,11 +65,13 @@ Install the binaries, systemd units, Vulkan layer, and udev rule (adjust paths f
 ```sh
 sudo install -Dm755 target/release/ugs-backend /usr/bin/ugs-backend
 sudo install -Dm755 target/release/ugs-frontend /usr/bin/ugs-frontend
+sudo install -Dm755 target/release/ugs-admin /usr/bin/ugs-admin
 sudo install -Dm755 dist/start-ugs.sh /usr/bin/start-ugs.sh
 sudo install -Dm755 target/release/libugs_capture.so /usr/lib/ugs/vulkan-layers/libugs_capture.so
 sudo install -Dm644 dist/VkLayer_ugs_capture.json /usr/share/vulkan/implicit_layer.d/VkLayer_ugs_capture.json
 sudo install -Dm644 dist/ugs-backend@.service /usr/lib/systemd/system/ugs-backend@.service
 sudo install -Dm644 dist/ugs-frontend@.service /usr/lib/systemd/system/ugs-frontend@.service
+sudo install -Dm644 dist/ugs-admin@.service /usr/lib/systemd/system/ugs-admin@.service
 sudo install -Dm644 dist/ugs-modules.conf /usr/lib/modules-load.d/ugs-modules.conf
 sudo install -Dm644 dist/60-ultimate-gaming-server.rules /usr/lib/udev/rules.d/60-ultimate-gaming-server.rules
 sudo systemctl daemon-reload
@@ -85,14 +87,31 @@ To run Ultimate Gaming Server for your user:
 
    If your user is always logged in when you want to stream, you can skip this step.
 
-2. **Enable both services to start on boot and run immediately**:
+2. **Set the admin UI's password** (one-time, before starting `ugs-admin` for the first time):
    ```sh
-   sudo systemctl enable --now ugs-backend@$USER ugs-frontend@$USER
+   ugs-admin ~/.config/ultimate-gaming-server/config.toml set-password
+   ```
+
+3. **Enable all three services to start on boot and run immediately**:
+   ```sh
+   sudo systemctl enable --now ugs-backend@$USER ugs-frontend@$USER ugs-admin@$USER
    ```
 
 ## Configuration
 
-A configuration file is created automatically if the path you provide doesn't exist. It defaults to `$XDG_CONFIG_HOME/ultimate-gaming-server/config.toml` (typically `~/.config/ultimate-gaming-server/config.toml`), shared between both services — each reads only the sections it needs.
+A configuration file is created automatically if the path you provide doesn't exist. It defaults to `$XDG_CONFIG_HOME/ultimate-gaming-server/config.toml` (typically `~/.config/ultimate-gaming-server/config.toml`), shared between all three services — each reads only the sections it needs.
+
+### Web administration UI
+
+`ugs-admin` serves a small web UI (default port `8080`, `[admin] port` in `config.toml`) for day-to-day administration without hand-editing `config.toml`: a dashboard (current session status, GPU HDR capability), game-library management (add/remove applications), and paired-device management (list/revoke individual pairings, or bulk-clear pairings made before this tracking existed).
+
+Set (or change) the admin password with:
+
+```sh
+ugs-admin ~/.config/ultimate-gaming-server/config.toml set-password
+```
+
+It's plain HTTP, meant for LAN-only access — there's no TLS here, so treat it like any other unencrypted LAN admin panel (don't expose the port beyond your LAN). Editing stream/compositor settings (bitrate, resolution, encoder backend) isn't in the UI yet; use `config.toml` directly for those (see below) or the `/config/preview` and `/config/confirm` HTTP endpoints (below).
 
 ### Pairing with a client
 
