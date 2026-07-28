@@ -17,6 +17,6 @@ pub mod clients;
 pub mod discovery;
 pub mod rtsp;
 pub mod service;
-mod state;
+pub mod state;
 pub mod tls;
 pub mod tls_bootstrap;

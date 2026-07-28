@@ -1,16 +1,43 @@
+//! Persisted pairing state (`state.toml`): the host's own UUID and the set of paired clients.
+//!
+//! Paired clients used to be tracked as two independent, unlinked sets (`clients`: Moonlight's
+//! per-install `uniqueid` values; `paired_certs`: TLS client-certificate SHA-256 fingerprints),
+//! added together at pairing time but with no record of *which* id went with *which*
+//! fingerprint. That made a real "list paired clients, unpair one" admin view impossible to
+//! build correctly. `paired_clients` replaces that with a proper linked record per client.
+//! The two legacy sets are kept, frozen (read-only, never written to again), so clients paired
+//! before this change keep working without needing to re-pair -- see [`PersistentState::new`].
+
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
+
+/// A paired client, with its Moonlight `uniqueid` linked to the TLS client-certificate
+/// fingerprint it paired with -- unlike the legacy `clients`/`paired_certs` sets, this can be
+/// unpaired as a single unit.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PairedClient {
+	pub unique_id: String,
+	pub cert_fingerprint: String,
+	/// Unix timestamp (seconds) of when this client completed pairing.
+	pub paired_at: u64,
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct StateData {
 	unique_id: String,
+	/// Legacy, frozen: pre-existing entries from before `paired_clients` existed. Never
+	/// written to after this change -- only read, for backward-compatible auth checks.
 	#[serde(default)]
 	clients: HashSet<String>,
+	/// Legacy, frozen: see `clients`.
 	#[serde(default)]
 	paired_certs: HashSet<String>,
+	#[serde(default)]
+	paired_clients: Vec<PairedClient>,
 }
 
 impl StateData {
@@ -19,6 +46,7 @@ impl StateData {
 			unique_id: uuid::Uuid::new_v4().to_string(),
 			clients: Default::default(),
 			paired_certs: Default::default(),
+			paired_clients: Default::default(),
 		}
 	}
 }
@@ -30,7 +58,7 @@ pub struct PersistentState {
 }
 
 impl PersistentState {
-	pub(crate) fn new() -> Result<Self, ()> {
+	pub fn new() -> Result<Self, ()> {
 		let path = dirs::data_dir()
 			.ok_or_else(|| tracing::error!("Failed to get data directory."))?
 			.join("ultimate-gaming-server")
@@ -89,27 +117,7 @@ impl PersistentState {
 			.data
 			.read()
 			.map_err(|poison| tracing::error!("RwLock poisoned: {poison}"))?;
-		Ok(data.clients.contains(&client))
-	}
-
-	pub(crate) fn add_client(&self, client: String) -> Result<bool, ()> {
-		let has_client = {
-			let mut data = self
-				.data
-				.write()
-				.map_err(|poison| tracing::error!("RwLock poisoned: {poison}"))?;
-			if data.clients.contains(&client) {
-				tracing::warn!("Failed to add client ('{client}'), client already exists.");
-				false
-			} else {
-				data.clients.insert(client);
-				true
-			}
-		};
-		if has_client {
-			self.save()?;
-		}
-		Ok(has_client)
+		Ok(data.clients.contains(&client) || data.paired_clients.iter().any(|c| c.unique_id == client))
 	}
 
 	pub(crate) fn has_paired_cert(&self, fingerprint: String) -> Result<bool, ()> {
@@ -117,33 +125,94 @@ impl PersistentState {
 			.data
 			.read()
 			.map_err(|poison| tracing::error!("RwLock poisoned: {poison}"))?;
-		Ok(data.paired_certs.contains(&fingerprint))
+		Ok(data.paired_certs.contains(&fingerprint) || data.paired_clients.iter().any(|c| c.cert_fingerprint == fingerprint))
 	}
 
-	pub(crate) fn add_paired_cert(&self, fingerprint: String) -> Result<bool, ()> {
+	/// Record a newly-paired client, linking its `uniqueid` to the TLS certificate fingerprint
+	/// it just paired with. Only writes to `paired_clients` -- the legacy `clients`/
+	/// `paired_certs` sets are frozen (see the module docs).
+	pub(crate) fn add_paired_client(&self, unique_id: String, cert_fingerprint: String) -> Result<bool, ()> {
 		let inserted = {
 			let mut data = self
 				.data
 				.write()
 				.map_err(|poison| tracing::error!("RwLock poisoned: {poison}"))?;
-			data.paired_certs.insert(fingerprint)
+			if data.paired_clients.iter().any(|c| c.unique_id == unique_id) {
+				tracing::warn!("Failed to add paired client ('{unique_id}'), already exists.");
+				false
+			} else {
+				let paired_at = SystemTime::now()
+					.duration_since(UNIX_EPOCH)
+					.map(|d| d.as_secs())
+					.unwrap_or(0);
+				data.paired_clients.push(PairedClient {
+					unique_id,
+					cert_fingerprint,
+					paired_at,
+				});
+				true
+			}
 		};
 		if inserted {
 			self.save()?;
-		} else {
-			tracing::warn!("Failed to add paired cert, already exists.");
 		}
 		Ok(inserted)
 	}
 
-	// pub fn remove_client(&self, client: String) -> Result<bool, ()> {
-	// 	let mut data = self.data.write().map_err(|poison| tracing::error!("RwLock poisoned: {poison}"))?;
-	// 	if !data.clients.contains(&client) {
-	// 		tracing::error!("Failed to remove client ('{client}'), client doesn't exist.");
-	// 		return Ok(false);
-	// 	}
-	// 	data.clients.shift_remove(&client);
-	// 	self.save()?;
-	// 	Ok(true)
-	// }
+	/// Clients paired since `paired_clients` was introduced -- each entry can be individually
+	/// unpaired via [`Self::remove_paired_client`].
+	pub fn list_paired_clients(&self) -> Result<Vec<PairedClient>, ()> {
+		let data = self
+			.data
+			.read()
+			.map_err(|poison| tracing::error!("RwLock poisoned: {poison}"))?;
+		Ok(data.paired_clients.clone())
+	}
+
+	/// Raw entries from before `paired_clients` existed -- the id/fingerprint link was never
+	/// recorded for these, so they can't be individually unpaired; see
+	/// [`Self::clear_legacy_pairings`].
+	pub fn legacy_pairings(&self) -> Result<(Vec<String>, Vec<String>), ()> {
+		let data = self
+			.data
+			.read()
+			.map_err(|poison| tracing::error!("RwLock poisoned: {poison}"))?;
+		Ok((
+			data.clients.iter().cloned().collect(),
+			data.paired_certs.iter().cloned().collect(),
+		))
+	}
+
+	/// Remove a single client added since `paired_clients` was introduced. Returns `false` if
+	/// no such client is on record.
+	pub fn remove_paired_client(&self, unique_id: &str) -> Result<bool, ()> {
+		let removed = {
+			let mut data = self
+				.data
+				.write()
+				.map_err(|poison| tracing::error!("RwLock poisoned: {poison}"))?;
+			let before = data.paired_clients.len();
+			data.paired_clients.retain(|c| c.unique_id != unique_id);
+			data.paired_clients.len() != before
+		};
+		if removed {
+			self.save()?;
+		}
+		Ok(removed)
+	}
+
+	/// Bulk-forget every legacy (pre-`paired_clients`) entry at once -- see
+	/// [`Self::legacy_pairings`] for why these can't be removed individually. Devices affected
+	/// will need to re-pair, after which they're tracked properly.
+	pub fn clear_legacy_pairings(&self) -> Result<(), ()> {
+		{
+			let mut data = self
+				.data
+				.write()
+				.map_err(|poison| tracing::error!("RwLock poisoned: {poison}"))?;
+			data.clients.clear();
+			data.paired_certs.clear();
+		}
+		self.save()
+	}
 }

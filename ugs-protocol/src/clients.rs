@@ -191,22 +191,13 @@ impl ClientManager {
 		verify_pairing_secret(client, client_secret)
 			.map_err(|e| tracing::warn!("Failed to verify client pairing secret: {e}"))?;
 
-		let fingerprint = cert_pem_fingerprint(&client.pem);
-		if let Some(fp) = &fingerprint {
-			self.state
-				.add_paired_cert(fp.clone())
-				.map_err(|_| tracing::warn!("Failed to persist paired certificate: {fp}"))?;
-		}
-
-		let has_client = self
-			.state
-			.has_client(id.to_string())
-			.map_err(|_| tracing::warn!("Failed to check client paired status"))?;
-		if !has_client {
-			self.state
-				.add_client(id.to_string())
-				.map_err(|_| tracing::warn!("Failed to persist client '{id}'"))?;
-		}
+		let Some(fingerprint) = cert_pem_fingerprint(&client.pem) else {
+			tracing::error!("Failed to compute fingerprint of paired client's certificate; not persisting pairing.");
+			return Err(());
+		};
+		self.state
+			.add_paired_client(id.to_string(), fingerprint.clone())
+			.map_err(|_| tracing::warn!("Failed to persist paired client '{id}' ({fingerprint})"))?;
 
 		Ok(())
 	}
