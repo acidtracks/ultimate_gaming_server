@@ -156,13 +156,9 @@ impl AdminService {
 		// this page used to) hid every game that isn't manually configured. Re-run the same
 		// scan ugs-backend/ugs-frontend do at their own startup so this page reflects what a
 		// client actually sees in /applist.
-		let scanned_applications = ugs_apps::scan_applications(&server_config.application_scanners)
-			.into_iter()
-			.map(|app| AppView {
-				title: app.title,
-				command_display: app.command.join(" "),
-			})
-			.collect();
+		let mut scanned = ugs_apps::scan_applications(&server_config.application_scanners);
+		ugs_apps::resolve_missing_boxart(&mut scanned);
+		let scanned_applications = scanned.into_iter().map(app_view).collect();
 
 		let scanners = server_config
 			.application_scanners
@@ -170,14 +166,7 @@ impl AdminService {
 			.map(scanner_view)
 			.collect();
 
-		let applications = server_config
-			.applications
-			.into_iter()
-			.map(|app| AppView {
-				title: app.title,
-				command_display: app.command.join(" "),
-			})
-			.collect();
+		let applications = server_config.applications.into_iter().map(app_view).collect();
 		html_response(
 			AppsTemplate {
 				applications,
@@ -186,6 +175,31 @@ impl AdminService {
 			}
 			.render(),
 		)
+	}
+
+	async fn boxart(&self, params: &std::collections::HashMap<String, String>) -> Response<Full<Bytes>> {
+		let Some(path) = params.get("path") else {
+			return bad_request("Missing 'path' query parameter.".to_string());
+		};
+		let bytes = match std::fs::read(path) {
+			Ok(bytes) => bytes,
+			Err(e) => {
+				tracing::debug!("Failed to read boxart at '{path}': {e}");
+				return not_found();
+			},
+		};
+		let content_type = match std::path::Path::new(path).extension().and_then(|e| e.to_str()) {
+			Some("png") => "image/png",
+			Some("webp") => "image/webp",
+			Some("gif") => "image/gif",
+			_ => "image/jpeg",
+		};
+		Response::builder()
+			.status(StatusCode::OK)
+			.header("content-type", content_type)
+			.header("cache-control", "private, max-age=3600")
+			.body(Full::new(Bytes::from(bytes)))
+			.unwrap_or_else(|_| internal_error("Failed to build response.".to_string()))
 	}
 
 	async fn apps_add(&self, request: Request<hyper::body::Incoming>) -> Response<Full<Bytes>> {
@@ -496,6 +510,14 @@ impl HttpHandler for AdminService {
 			(Method::POST, "/logout") => self.logout(&request),
 			(Method::GET, "/") => self.dashboard().await,
 			(Method::GET, "/apps") => self.apps_page().await,
+			(Method::GET, "/apps/boxart") => {
+				let params: std::collections::HashMap<String, String> = request
+					.uri()
+					.query()
+					.and_then(|q| serde_urlencoded::from_str(q).ok())
+					.unwrap_or_default();
+				self.boxart(&params).await
+			},
 			(Method::POST, "/apps/add") => self.apps_add(request).await,
 			(Method::GET, "/clients") => self.clients_page(None).await,
 			(Method::POST, "/clients/legacy/clear") => self.clients_clear_legacy().await,
@@ -534,6 +556,29 @@ struct SessionView {
 struct AppView {
 	title: String,
 	command_display: String,
+	boxart_url: Option<String>,
+}
+
+fn app_view(app: ApplicationConfig) -> AppView {
+	AppView {
+		title: app.title,
+		command_display: app.command.join(" "),
+		boxart_url: app.boxart.map(|path| format!("/apps/boxart?path={}", percent_encode(&path.to_string_lossy()))),
+	}
+}
+
+/// Percent-encode a value for use in a URL query parameter. Boxart paths are plain
+/// filesystem paths in practice, but encode properly regardless of what a scanner or the
+/// admin themselves puts there.
+fn percent_encode(value: &str) -> String {
+	let mut encoded = String::with_capacity(value.len());
+	for byte in value.bytes() {
+		match byte {
+			b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => encoded.push(byte as char),
+			_ => encoded.push_str(&format!("%{byte:02X}")),
+		}
+	}
+	encoded
 }
 
 struct ScannerView {
