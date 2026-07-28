@@ -1,11 +1,11 @@
 [package]
-name = "ugs-wsi"
+name = "ugs-capture"
 version.workspace = true
 edition = "2021"
 description = "Ultimate Gaming Server Vulkan swapchain layer — intercepts Vulkan presentation and routes frames to the compositor via Wayland."
 
 [lib]
-name = "ugs_wsi"
+name = "ugs_capture"
 crate-type = ["cdylib"]
 
 [dependencies]

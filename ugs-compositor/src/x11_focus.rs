@@ -167,7 +167,7 @@ static LOADED_XRES: OnceLock<LoadedXRes> = OnceLock::new();
 /// Convert a display number to a gamescope XWayland server ID.
 ///
 /// Gamescope encodes the display number as `(display_number + 100) << 8 | display_number`.
-/// This is used by the gamescope-swapchain protocol for WSI clients to discover
+/// This is used by the gamescope-swapchain protocol for capture-layer clients to discover
 /// the XWayland server.
 fn display_id_to_server_id(display_number: u32) -> u32 {
 	((display_number + 100) << 8) | display_number
@@ -429,7 +429,7 @@ impl X11Focus {
 		}
 
 		// Initialize GAMESCOPE_XWAYLAND_SERVER_ID on the root window so that
-		// compatible WSI clients can discover this compositor's XWayland server
+		// compatible capture-layer clients can discover this compositor's XWayland server
 		// and succeed the override_window_content handshake.
 		if atoms.gamescope_xwayland_server_id != 0 {
 			let server_id = display_id_to_server_id(display_number);

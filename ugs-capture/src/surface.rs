@@ -107,12 +107,12 @@ pub unsafe extern "C" fn create_xcb_surface(
 	let create_info = &*p_create_info;
 
 	// Runtime toggle to disable the XWayland bypass entirely.
-	if std::env::var("UGS_WSI_DISABLE_BYPASS")
+	if std::env::var("UGS_CAPTURE_DISABLE_BYPASS")
 		.ok()
 		.map(|v| v.trim() == "1")
 		.unwrap_or(false)
 	{
-		crate::log_info!("XWayland bypass disabled by UGS_WSI_DISABLE_BYPASS");
+		crate::log_info!("XWayland bypass disabled by UGS_CAPTURE_DISABLE_BYPASS");
 		return with_instance(instance_key, |data| {
 			if let Some(next) = data.dispatch.create_xcb_surface {
 				next(instance, p_create_info, p_allocator, p_surface)
@@ -201,12 +201,12 @@ pub unsafe extern "C" fn destroy_surface(
 // ---------------------------------------------------------------------------
 
 /// Minimum image count the layer enforces (default 3 for smooth pipelining).
-/// Can be overridden via `UGS_WSI_MIN_IMAGE_COUNT`.
+/// Can be overridden via `UGS_CAPTURE_MIN_IMAGE_COUNT`.
 fn min_image_count() -> u32 {
 	use std::sync::OnceLock;
 	static MIN_COUNT: OnceLock<u32> = OnceLock::new();
 	*MIN_COUNT.get_or_init(|| {
-		std::env::var("UGS_WSI_MIN_IMAGE_COUNT")
+		std::env::var("UGS_CAPTURE_MIN_IMAGE_COUNT")
 			.ok()
 			.and_then(|v| v.parse().ok())
 			.unwrap_or(3)
@@ -417,7 +417,7 @@ pub unsafe extern "C" fn enumerate_device_extension_properties(
 	// When querying a specific layer's extensions, only return ours for our layer.
 	if !p_layer_name.is_null() {
 		let layer = std::ffi::CStr::from_ptr(p_layer_name);
-		if layer.to_bytes() == b"VK_LAYER_UGS_wsi_x86_64" {
+		if layer.to_bytes() == b"VK_LAYER_UGS_capture_x86_64" {
 			if p_properties.is_null() {
 				*p_property_count = LAYER_EXTENSIONS.len() as u32;
 				return VK_SUCCESS;

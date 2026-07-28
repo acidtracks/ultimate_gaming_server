@@ -2,11 +2,11 @@
 //!
 //! Implements both the `gamescope_swapchain_factory_v2` / `gamescope_swapchain`
 //! protocol (for DXVK compatibility) and the `ugs_swapchain_factory_v2` /
-//! `ugs_swapchain` protocol (for the native ugs-wsi Vulkan layer).
+//! `ugs_swapchain` protocol (for the native ugs-capture Vulkan layer).
 //!
-//! The WSI Vulkan layer uses this private protocol to communicate swapchain
+//! The capture Vulkan layer uses this private protocol to communicate swapchain
 //! metadata (color space, HDR info) to the compositor.  By implementing it
-//! here, games using the WSI layer can declare HDR content directly to
+//! here, games using the capture layer can declare HDR content directly to
 //! Ultimate Gaming Server.
 
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
@@ -80,7 +80,7 @@ fn handle_swapchain_feedback(
 		}
 	}
 
-	// Compute the refresh cycle to return to the WSI layer.
+	// Compute the refresh cycle to return to the capture layer.
 	let refresh_ns = state
 		.output
 		.preferred_mode()
@@ -130,7 +130,7 @@ fn handle_set_hdr_metadata(
 	// e.g. Cyberpunk sets HDR metadata *after* its scRGB swapchain is created,
 	// and overwriting the description here would mislabel the linear scRGB
 	// buffers as PQ-encoded. When no colorspace was declared yet this defaults
-	// to BT.2020+PQ: the WSI layer remaps HDR→sRGB for the ICD, but DXVK
+	// to BT.2020+PQ: the capture layer remaps HDR→sRGB for the ICD, but DXVK
 	// doesn't see the remap and performs sRGB→PQ conversion in its swapchain
 	// blitter, so the pixel data arriving at the compositor is PQ-encoded.
 	if let Some(cm) = &mut state.color_management {

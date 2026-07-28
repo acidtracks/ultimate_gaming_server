@@ -4162,6 +4162,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ugs-capture"
+version = "0.12.0"
+dependencies = [
+ "ash",
+ "libc",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-scanner",
+]
+
+[[package]]
 name = "ugs-compositor"
 version = "0.12.0"
 dependencies = [
@@ -4353,17 +4364,6 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "tracing",
-]
-
-[[package]]
-name = "ugs-wsi"
-version = "0.12.0"
-dependencies = [
- "ash",
- "libc",
- "wayland-backend",
- "wayland-client",
- "wayland-scanner",
 ]
 
 [[package]]

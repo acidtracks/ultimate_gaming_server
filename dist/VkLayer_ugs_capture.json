@@ -1,22 +1,22 @@
 {
     "file_format_version" : "1.0.0",
     "layer" : {
-      "name": "VK_LAYER_UGS_wsi",
+      "name": "VK_LAYER_UGS_capture",
       "type": "GLOBAL",
       "api_version": "1.3.221",
-      "library_path": "/usr/lib/ugs/vulkan-layers/libugs_wsi.so",
+      "library_path": "/usr/lib/ugs/vulkan-layers/libugs_capture.so",
       "implementation_version": "1",
-      "description": "Ultimate Gaming Server WSI Layer — routes game frames to the compositor (x86_64)",
+      "description": "Ultimate Gaming Server Capture Layer — routes game frames to the compositor (x86_64)",
       "functions": {
          "vkNegotiateLoaderLayerInterfaceVersion": "vkNegotiateLoaderLayerInterfaceVersion",
          "vkGetInstanceProcAddr": "ugs_vk_get_instance_proc_addr",
          "vkGetDeviceProcAddr": "ugs_vk_get_device_proc_addr"
       },
       "enable_environment": {
-        "ENABLE_UGS_WSI": "1"
+        "ENABLE_UGS_CAPTURE": "1"
       },
       "disable_environment": {
-        "DISABLE_UGS_WSI": "1"
+        "DISABLE_UGS_CAPTURE": "1"
       }
     }
 }

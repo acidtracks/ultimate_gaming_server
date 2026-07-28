@@ -6,7 +6,7 @@
 //!
 //! # Activation
 //!
-//! The implicit layer is enabled when `ENABLE_UGS_WSI=1` is set in the
+//! The implicit layer is enabled when `ENABLE_UGS_CAPTURE=1` is set in the
 //! process environment, matching the `enable_environment` entry in the layer's
 //! JSON manifest.
 //!

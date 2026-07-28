@@ -54,7 +54,7 @@ sudo pacman -S \
    wayland
 ```
 
-Then build both services and the Vulkan WSI layer:
+Then build both services and the Vulkan capture layer:
 
 ```sh
 cargo build --release
@@ -66,8 +66,8 @@ Install the binaries, systemd units, Vulkan layer, and udev rule (adjust paths f
 sudo install -Dm755 target/release/ugs-backend /usr/bin/ugs-backend
 sudo install -Dm755 target/release/ugs-frontend /usr/bin/ugs-frontend
 sudo install -Dm755 dist/start-ugs.sh /usr/bin/start-ugs.sh
-sudo install -Dm755 target/release/libugs_wsi.so /usr/lib/ugs/vulkan-layers/libugs_wsi.so
-sudo install -Dm644 dist/VkLayer_ugs_wsi.json /usr/share/vulkan/implicit_layer.d/VkLayer_ugs_wsi.json
+sudo install -Dm755 target/release/libugs_capture.so /usr/lib/ugs/vulkan-layers/libugs_capture.so
+sudo install -Dm644 dist/VkLayer_ugs_capture.json /usr/share/vulkan/implicit_layer.d/VkLayer_ugs_capture.json
 sudo install -Dm644 dist/ugs-backend@.service /usr/lib/systemd/system/ugs-backend@.service
 sudo install -Dm644 dist/ugs-frontend@.service /usr/lib/systemd/system/ugs-frontend@.service
 sudo install -Dm644 dist/ugs-modules.conf /usr/lib/modules-load.d/ugs-modules.conf

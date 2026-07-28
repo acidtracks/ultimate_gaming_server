@@ -294,14 +294,14 @@ pub(crate) struct UgsCompositor {
 	/// Whether HDR mode is active for this session.
 	pub hdr: bool,
 
-	// -- WSI layer --
+	// -- Capture layer --
 	/// Override surface from gamescope_swapchain.
 	/// When set, this surface is rendered instead of the original X11 window.
 	/// The u32 is the associated X11 window ID (0 for native Wayland).
 	pub override_surface: Option<(WlSurface, u32)>,
 
 	/// X11 window ID of the currently focused window (from Smithay's keyboard focus).
-	/// Used by the WSI layer to match override surfaces to focused windows.
+	/// Used by the capture layer to match override surfaces to focused windows.
 	pub focused_x11_window: Option<u32>,
 
 	/// The actual Window that currently has keyboard focus (X11 or Wayland).
@@ -554,7 +554,7 @@ impl UgsCompositor {
 			None
 		};
 
-		// Register swapchain protocol globals for WSI layer support.
+		// Register swapchain protocol globals for capture layer support.
 		// The ugs_swapchain globals are always needed (for XWayland bypass, refresh_cycle, retire handling).
 		// Gamescope globals are gated on HDR to avoid advertising HDR capability on SDR sessions.
 		super::gamescope_swapchain::register_ugs_globals(&display_handle);
@@ -664,7 +664,7 @@ impl UgsCompositor {
 		// game on the gfx queue and inflates per-frame encode latency at
 		// GPU saturation.
 		//
-		// When the WSI layer has an active override surface, scanout from
+		// When the capture layer has an active override surface, scanout from
 		// the override's wl_surface (the gamescope_swapchain image) and
 		// deliver frame callbacks to it. Otherwise scanout from the lone
 		// space toplevel as before.
@@ -799,7 +799,7 @@ impl UgsCompositor {
 		let mut elements: Vec<OutputRenderElements> = Vec::with_capacity(cursor_elements.len() + space_elements.len());
 		elements.extend(cursor_elements);
 
-		// If the WSI layer created an override surface (via
+		// If the capture layer created an override surface (via
 		// override_window_content), render it instead of the XWayland
 		// space elements — but only when the override's X11 window matches
 		// the currently focused window (or is 0 with no X11 focus).
@@ -1121,14 +1121,14 @@ impl UgsCompositor {
 
 	/// Direct DMA-BUF scanout for the gamescope/ugs override surface.
 	///
-	/// When the WSI layer has installed an override surface (gamescope_swapchain
+	/// When the capture layer has installed an override surface (gamescope_swapchain
 	/// or ugs_swapchain protocol), the game's frames are committed to
 	/// `self.override_surface` rather than to a space toplevel. Without this
 	/// path the compositor falls back to a GLES blit on the gfx queue, which
 	/// competes with the game's rendering at GPU saturation and inflates encode
 	/// latency. This sends the override surface's committed DMA-BUF straight
 	/// to the encoder and delivers frame callbacks to the override surface so
-	/// the WSI layer's `vkQueuePresentKHR` can unblock for the next frame.
+	/// the capture layer's `vkQueuePresentKHR` can unblock for the next frame.
 	fn try_direct_scanout_override(&mut self) -> bool {
 		let override_surface = match self.override_surface.as_ref() {
 			Some((s, _)) if s.alive() => s.clone(),
@@ -1244,7 +1244,7 @@ impl UgsCompositor {
 			},
 		}
 
-		// Frame callbacks must go to the override surface (the game's WSI
+		// Frame callbacks must go to the override surface (the game's capture
 		// layer is waiting on these to unblock vkQueuePresentKHR). Without
 		// this the game would block forever after the first frame.
 		send_frames_surface_tree(
@@ -1284,13 +1284,13 @@ impl UgsCompositor {
 		true
 	}
 
-	/// Handle gamescope WSI layer's `override_window_content` request.
+	/// Handle the capture layer's `override_window_content` request.
 	///
 	/// Stores the override surface so it gets rendered instead of the
 	/// original X11 window.
 	pub fn override_window_surface(&mut self, x11_window: u32, surface: WlSurface) {
 		// Key the override against the currently focused X11 window rather than
-		// the rendering child window reported by the WSI layer.  Wine/DXVK
+		// the rendering child window reported by the capture layer.  Wine/DXVK
 		// renders via a child window whose XID differs from the WM-visible
 		// top-level window tracked in `focused_x11_window`.  Using the child
 		// window XID as the key would cause `is_override_active()` to never
@@ -1318,7 +1318,7 @@ impl UgsCompositor {
 		self.override_surface = Some((surface, focus_key));
 	}
 
-	/// Returns `true` when the WSI layer has an active override surface
+	/// Returns `true` when the capture layer has an active override surface
 	/// for the currently focused window.
 	pub fn is_override_active(&self) -> bool {
 		self.override_surface.as_ref().is_some_and(|(s, x11_win)| {

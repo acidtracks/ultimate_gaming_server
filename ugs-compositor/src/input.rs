@@ -249,11 +249,11 @@ fn clamp_cursor(state: &mut UgsCompositor) {
 ///
 /// Priority order:
 /// 1. If override_window (dropdown) is active AND override_surface is NOT
-///    active, route to the dropdown.  When the WSI bypass is active the
+///    active, route to the dropdown.  When the capture bypass is active the
 ///    renderer replaces the entire space with the bypass surface, so
 ///    dropdown windows are not rendered — routing to them would make them
 ///    receive clicks while being invisible.
-/// 2. If override_surface is active (WSI bypass), route to the focused game window.
+/// 2. If override_surface is active (capture bypass), route to the focused game window.
 /// 3. Otherwise, find the surface under the cursor normally.
 fn find_surface_under(
 	state: &UgsCompositor,
@@ -262,7 +262,7 @@ fn find_surface_under(
 	Point<f64, Logical>,
 )> {
 	// Priority 1: Override window (dropdown) is active — route to it.
-	// Only do this when the WSI bypass surface is NOT active.  When
+	// Only do this when the capture bypass surface is NOT active.  When
 	// override_surface is active the renderer replaces the entire space
 	// with the bypass surface, so dropdown windows are not rendered —
 	// routing to them would make invisible windows intercept clicks.
@@ -278,7 +278,7 @@ fn find_surface_under(
 		}
 	}
 
-	// Priority 2: WSI override surface active — route to the focused game window.
+	// Priority 2: capture-layer override surface active — route to the focused game window.
 	if state.is_override_active() {
 		if let Some(wid) = state.focused_x11_window {
 			// XWayland path: find the focused X11 window and route events there.

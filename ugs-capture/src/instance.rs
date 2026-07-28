@@ -187,11 +187,11 @@ unsafe fn load_next_create_instance(
 
 /// Detect whether the application is frame-limiter-aware.
 ///
-/// First checks `UGS_WSI_FRAME_LIMITER_AWARE` env var, then falls back
+/// First checks `UGS_CAPTURE_FRAME_LIMITER_AWARE` env var, then falls back
 /// to engine name/version auto-detection (DXVK ≥ 2.3, vkd3d ≥ 2.12).
 unsafe fn detect_frame_limiter_aware(p_application_info: *const ash::vk::ApplicationInfo) -> bool {
 	// Env var takes priority.
-	if let Ok(val) = std::env::var("UGS_WSI_FRAME_LIMITER_AWARE") {
+	if let Ok(val) = std::env::var("UGS_CAPTURE_FRAME_LIMITER_AWARE") {
 		if !val.is_empty() {
 			return val.parse::<i32>().unwrap_or(0) != 0;
 		}
