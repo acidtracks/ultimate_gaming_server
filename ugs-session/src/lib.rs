@@ -1,3 +1,9 @@
+//! Session orchestration: the `SessionContext`/`SessionKeys` state machine and `SessionManager`
+//! (the D-Bus-facing async API `ugs-backend` exposes), plus `Application` (systemd transient-unit
+//! game launching) and the config reconfiguration diff/apply logic. Wires `ugs-compositor` and
+//! `ugs-stream` together via channels -- neither of those crates depends on the other or on this
+//! one.
+
 use std::sync::Arc;
 
 use async_shutdown::ShutdownManager;

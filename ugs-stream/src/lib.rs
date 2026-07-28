@@ -1,3 +1,7 @@
+//! Video/audio/control streaming: encoding, packetization, encryption, and the UDP transport for
+//! all three GameStream media channels. Depends only on `ugs-interop` and `ugs-encoders` -- no
+//! dependency on `ugs-compositor`, `ugs-session`, or `ugs-backend`.
+
 #![allow(clippy::result_unit_err)]
 
 use serde::Deserialize;

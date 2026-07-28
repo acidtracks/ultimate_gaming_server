@@ -1,3 +1,6 @@
+//! GPU video encoding: DMA-BUF import, RGB→YUV color conversion, and hardware video encoding
+//! (Vulkan Video Encode and NVENC backends). Consumed by `ugs-stream`'s video pipeline.
+
 pub mod convert;
 pub mod cuda;
 pub mod dmabuf;

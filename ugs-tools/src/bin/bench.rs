@@ -1,3 +1,8 @@
+//! `ugs-bench` — an in-process streaming pipeline benchmark. Constructs a `SessionManager`
+//! directly (bypassing D-Bus entirely) to measure per-stage video pipeline latency
+//! (import/convert/encode/packetize/send) against a real compositor and application, without
+//! needing a Moonlight client on the other end.
+
 use std::time::{Duration, Instant};
 
 use async_shutdown::ShutdownManager;
