@@ -15,7 +15,7 @@
 
 use ash::vk;
 use pixelforge::VideoContextBuilder;
-use ugs_encoders::cuda::{ffi, CudaContext};
+use ugs_encoders::nvenc::cuda::{ffi, CudaContext};
 
 const BUFFER_SIZE: vk::DeviceSize = 64 * 1024;
 const FILL_PATTERN: u32 = 0xDEAD_BEEF;

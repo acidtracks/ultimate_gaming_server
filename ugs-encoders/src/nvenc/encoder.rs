@@ -432,14 +432,14 @@ impl NvencEncoder {
 	}
 
 	/// Encode one frame directly from a CUDA-imported Vulkan buffer (see
-	/// `crate::cuda::CudaVulkanBuffer`), skipping the host round-trip
+	/// `crate::nvenc::cuda::CudaVulkanBuffer`), skipping the host round-trip
 	/// `encode()` needs: `av_hwframe_get_buffer` still allocates NVENC's own
 	/// pitch-aligned CUDA buffer, but two `cuMemcpy2D` calls (GPU-to-GPU, no
 	/// host involvement) fill it directly from `cuda_buffer` instead of a
 	/// host→device `av_hwframe_transfer_data` upload.
 	pub fn encode_zero_copy(
 		&mut self,
-		cuda_buffer: &crate::cuda::CudaVulkanBuffer,
+		cuda_buffer: &crate::nvenc::cuda::CudaVulkanBuffer,
 		hdr_metadata: Option<HdrStaticMetadata>,
 	) -> Result<Vec<EncodedPacket>, String> {
 		let (y_linesize, y_offset, uv_linesize, uv_offset) =
@@ -464,9 +464,9 @@ impl NvencEncoder {
 			let (dst_y_ptr, dst_y_pitch, dst_uv_ptr, dst_uv_pitch) = {
 				let f = &*hw_frame;
 				(
-					f.data[0] as crate::cuda::ffi::CUdeviceptr,
+					f.data[0] as crate::nvenc::cuda::ffi::CUdeviceptr,
 					f.linesize[0] as usize,
-					f.data[1] as crate::cuda::ffi::CUdeviceptr,
+					f.data[1] as crate::nvenc::cuda::ffi::CUdeviceptr,
 					f.linesize[1] as usize,
 				)
 			};

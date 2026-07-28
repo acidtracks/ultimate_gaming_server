@@ -2,7 +2,6 @@
 //! (Vulkan Video Encode and NVENC backends). Consumed by `ugs-stream`'s video pipeline.
 
 pub mod convert;
-pub mod cuda;
 pub mod dmabuf;
 pub mod encode;
 pub mod hdr_sei;

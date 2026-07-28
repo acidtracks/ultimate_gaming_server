@@ -1,4 +1,4 @@
-//! Live-hardware verification for `ugs_encoders::cuda`'s DMA-BUF import.
+//! Live-hardware verification for `ugs_encoders::nvenc::cuda`'s DMA-BUF import.
 //!
 //! Requires a real NVIDIA render node (`/dev/dri/renderD128` on this
 //! deployment) and a working Vulkan + GBM driver stack; not runnable in CI.
@@ -31,7 +31,7 @@ use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Instant;
-use ugs_encoders::cuda::{ffi, CudaContext, CudaImporter};
+use ugs_encoders::nvenc::cuda::{ffi, CudaContext, CudaImporter};
 use ugs_encoders::dmabuf::{DmaBufImporter, DmaBufPlane};
 use ugs_encoders::frame::{ExportedFrame, ExportedPlane};
 

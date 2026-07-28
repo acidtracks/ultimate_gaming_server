@@ -2,14 +2,14 @@ use std::env;
 use std::path::PathBuf;
 
 fn main() {
-	println!("cargo:rerun-if-changed=src/cuda/wrapper.h");
+	println!("cargo:rerun-if-changed=src/nvenc/cuda/wrapper.h");
 
 	let cuda = pkg_config::Config::new()
 		.probe("cuda")
 		.expect("pkg-config could not find the `cuda` (CUDA Driver Library) package");
 
 	let bindings = bindgen::Builder::default()
-		.header("src/cuda/wrapper.h")
+		.header("src/nvenc/cuda/wrapper.h")
 		.clang_args(cuda.include_paths.iter().map(|path| format!("-I{}", path.display())))
 		.allowlist_function("cuInit")
 		.allowlist_function("cuDeviceGet")
@@ -58,9 +58,9 @@ fn main() {
 	}
 
 	let nvcc = env::var("NVCC").unwrap_or_else(|_| "nvcc".to_string());
-	let cu_src = PathBuf::from("src/cuda/color_convert.cu");
+	let cu_src = PathBuf::from("src/nvenc/cuda/color_convert.cu");
 	if cu_src.exists() {
-		println!("cargo:rerun-if-changed=src/cuda/color_convert.cu");
+		println!("cargo:rerun-if-changed=src/nvenc/cuda/color_convert.cu");
 		let ptx_path = out_path.join("color_convert.ptx");
 		let status = std::process::Command::new(&nvcc)
 			.arg("--ptx")

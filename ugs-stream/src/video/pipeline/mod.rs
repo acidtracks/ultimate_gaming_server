@@ -383,14 +383,14 @@ impl VideoPipelineInner {
 		// converter itself is recreated below, since a new converter means a new
 		// underlying Vulkan buffer/fd).
 		let cuda_context = if matches!(encoder.input_kind(), EncoderInputKind::CudaZeroCopy) {
-			match ugs_encoders::cuda::CudaContext::new(0) {
+			match ugs_encoders::nvenc::cuda::CudaContext::new(0) {
 				Ok(ctx) => Some(Rc::new(ctx)),
 				Err(e) => return Err(format!("Failed to create CUDA context for NVENC zero-copy: {e}")),
 			}
 		} else {
 			None
 		};
-		let mut cuda_vulkan_buffer: Option<ugs_encoders::cuda::CudaVulkanBuffer> = None;
+		let mut cuda_vulkan_buffer: Option<ugs_encoders::nvenc::cuda::CudaVulkanBuffer> = None;
 
 		// Encoding loop - receives frames from compositor.
 		let frame_interval = std::time::Duration::from_secs_f64(1.0 / ctx.fps as f64);
@@ -576,7 +576,7 @@ impl VideoPipelineInner {
 										.unwrap()
 										.export_output_buffer_opaque_fd()
 										.and_then(|(fd, size)| {
-											ugs_encoders::cuda::CudaVulkanBuffer::import(cuda_ctx.clone(), fd, size)
+											ugs_encoders::nvenc::cuda::CudaVulkanBuffer::import(cuda_ctx.clone(), fd, size)
 												.map_err(|e| format!("CUDA import of Vulkan output buffer failed: {e}"))
 										});
 									match export_result {

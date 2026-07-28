@@ -2,7 +2,7 @@
 
 use crate::nvenc::{ColorDescription, HdrStaticMetadata, NvencEncoder};
 
-use super::{ColorDesc, EncodeError, EncodedPacket};
+use crate::encode::{ColorDesc, EncodeError, EncodedPacket};
 
 fn to_nvenc_color_desc(desc: ColorDesc) -> ColorDescription {
 	match desc {
@@ -54,7 +54,7 @@ impl NvencEncoderAdapter {
 
 	pub fn encode_zero_copy(
 		&mut self,
-		cuda_buffer: &crate::cuda::CudaVulkanBuffer,
+		cuda_buffer: &crate::nvenc::cuda::CudaVulkanBuffer,
 		hdr_metadata: Option<HdrStaticMetadata>,
 	) -> Result<Vec<EncodedPacket>, EncodeError> {
 		self.encoder

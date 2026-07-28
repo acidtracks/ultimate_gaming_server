@@ -4,10 +4,9 @@
 //! [`crate::nvenc`] module). See [`crate::VideoEncoderBackend`] for the
 //! config knob.
 
-mod nvenc;
 mod vulkan;
 
-pub use nvenc::NvencEncoderAdapter;
+pub use crate::nvenc::adapter::NvencEncoderAdapter;
 pub use vulkan::VulkanEncoder;
 
 use ash::vk;
@@ -26,8 +25,8 @@ pub enum EncoderInputKind {
 	/// Vulkan Video Encode: the converter writes directly into `vulkan_input_image()`.
 	VulkanImage,
 	/// NVENC: the converter's output buffer is imported into CUDA once (see
-	/// [`crate::cuda::CudaVulkanBuffer`]) and copied device-to-device into NVENC's frame —
-	/// no host round-trip.
+	/// [`crate::nvenc::cuda::CudaVulkanBuffer`]) and copied device-to-device into NVENC's
+	/// frame — no host round-trip.
 	CudaZeroCopy,
 }
 
@@ -35,7 +34,7 @@ pub enum EncoderInputKind {
 pub enum EncoderInput<'a> {
 	VulkanImage(vk::Image),
 	CudaZeroCopy {
-		cuda_buffer: &'a crate::cuda::CudaVulkanBuffer,
+		cuda_buffer: &'a crate::nvenc::cuda::CudaVulkanBuffer,
 		hdr_metadata: Option<crate::nvenc::HdrStaticMetadata>,
 	},
 }
