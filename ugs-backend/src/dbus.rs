@@ -652,4 +652,14 @@ impl BackendService {
 		let diff = self.session_manager.diff_config(&candidate).await;
 		Ok((diff.into(), reconfigure_outcome_to_u8(diff.outcome())))
 	}
+
+	/// Actually apply `candidate`, effective for the *next* session this backend launches --
+	/// never anything already active (see `SessionManager::apply_config`'s docs for why that's
+	/// safe unconditionally). Deliberately separate from `reconfigure()`: that one is called at
+	/// *preview* time too (before anything is persisted), and must stay a pure classification.
+	async fn apply_reconfigure(&self, candidate: ReconfigurableConfigDto) -> Result<(), SessionError> {
+		let candidate: ReconfigurableConfig = candidate.try_into()?;
+		self.session_manager.apply_config(candidate).await;
+		Ok(())
+	}
 }

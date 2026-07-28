@@ -134,13 +134,20 @@ impl GameStreamService {
 
 		// Recompute the diff at apply time rather than trusting the preview's -- the
 		// currently-active config may have changed since the preview was issued.
-		let (diff, outcome) = match self.backend.reconfigure(candidate).await {
+		let (diff, outcome) = match self.backend.reconfigure(candidate.clone()).await {
 			Ok(result) => result,
 			Err(e) => {
 				tracing::warn!("reconfigure() (confirm) failed: {e}");
 				return bad_request("Config saved, but failed to classify the reconfiguration.".to_string());
 			},
 		};
+
+		// Actually apply it -- effective for the next session this backend launches, never one
+		// already active (see SessionManager::apply_config's docs). Best-effort: the config is
+		// already safely persisted to disk at this point regardless.
+		if let Err(e) = self.backend.apply_reconfigure(candidate).await {
+			tracing::warn!("Config saved, but failed to apply it live: {e}");
+		}
 
 		json_response(&ReconfigureResponse {
 			stream_changed: diff.stream_changed,

@@ -410,32 +410,35 @@ impl AdminService {
 			},
 		};
 
-		// Informational only -- classifies what the change *would* require, but nothing in
-		// ugs-backend actually re-reads config.toml until it's restarted (there's no live
-		// hot-reload today regardless of tier). Best-effort: don't block saving on this.
-		let outcome_message = match self.backend.reconfigure(candidate.clone()).await {
-			Ok((_diff, outcome)) => outcome_message(outcome),
-			Err(e) => {
-				tracing::warn!("Failed to classify config change (saving anyway): {e}");
-				"Enregistré. Redémarrez ugs-backend pour appliquer ce changement.".to_string()
-			},
-		};
+		// Classify first (purely informational, no side effect) so the message below can
+		// explain what's about to change, then persist to disk and apply live in ugs-backend --
+		// see SessionManager::apply_config's docs for why this is safe unconditionally: it only
+		// ever affects the *next* session, never one already running.
+		let outcome = self.backend.reconfigure(candidate.clone()).await.ok().map(|(_diff, outcome)| outcome);
 
 		if let Err(e) = config::save_reconfigurable(&self.config_path, &form.name, &candidate) {
 			return internal_error(e);
 		}
-		self.configuration_page(Some(outcome_message)).await
+
+		let message = match self.backend.apply_reconfigure(candidate).await {
+			Ok(()) => outcome_message(outcome),
+			Err(e) => {
+				tracing::warn!("Failed to apply config change live: {e}");
+				"Enregistré, mais l'application au backend a échoué -- il relira quand même ce fichier à son prochain démarrage.".to_string()
+			},
+		};
+		self.configuration_page(Some(message)).await
 	}
 }
 
-fn outcome_message(outcome: u8) -> String {
+fn outcome_message(outcome: Option<u8>) -> String {
 	let tier = match outcome {
-		0 => "sans incidence sur une session déjà lancée",
-		1 => "l'encodeur sera reconstruit au prochain lancement",
-		2 => "un redémarrage de session sera nécessaire au prochain lancement",
+		Some(0) => "sans incidence sur une session déjà lancée",
+		Some(1) => "l'encodeur sera reconstruit à la prochaine session",
+		Some(2) => "une session déjà active devra être relancée (quitter/reconnecter dans Moonlight) pour en profiter",
 		_ => "sévérité inconnue",
 	};
-	format!("Enregistré ({tier}). Redémarrez ugs-backend pour appliquer ce changement.")
+	format!("Enregistré et appliqué ({tier}). Prend effet dès la prochaine session -- aucun redémarrage de service requis.")
 }
 
 #[async_trait::async_trait]

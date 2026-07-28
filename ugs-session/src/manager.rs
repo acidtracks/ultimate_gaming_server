@@ -287,6 +287,24 @@ impl SessionManager {
 		crate::reconfigure::diff(&current, candidate)
 	}
 
+	/// Replace the cached config sections with `candidate`, effective for the *next* session
+	/// this manager initializes -- never anything already active. `initialize_session`/
+	/// `launch_session` clone these fields fresh at that point (see their bodies); an
+	/// in-progress session already holds its own copies of everything it needs and is
+	/// completely unaffected by this call. That's what makes this safe to apply unconditionally
+	/// regardless of diff tier: the only thing "restart required" actually means here is "if a
+	/// session is currently active and you want *it* to reflect this change, end it and start a
+	/// new one" -- never a `ugs-backend` process restart.
+	pub async fn apply_config(&self, candidate: crate::reconfigure::ReconfigurableConfig) {
+		let mut guard = self.inner.lock().await;
+		guard.address = candidate.address;
+		guard.stream_timeout = candidate.stream_timeout;
+		guard.compositor_config = candidate.compositor;
+		guard.video_config = candidate.video;
+		guard.audio_config = candidate.audio;
+		guard.control_config = candidate.control;
+	}
+
 	/// Initialize a new session with the provided context.
 	///
 	/// The session is not launched until `launch_session` is called.

@@ -35,6 +35,10 @@ pub trait Backend {
 	/// `outcome` is `ugs_interop::reconfigure::ReconfigureOutcome`'s wire representation: 0 =
 	/// `AppliedHot`, 1 = `EncoderRebuilt`, 2 = `SessionRestartRequired`.
 	async fn reconfigure(&self, candidate: ReconfigurableConfigDto) -> zbus::Result<(ConfigDiffDto, u8)>;
+
+	/// Actually apply `candidate`, effective for the next session this backend launches --
+	/// never anything already active. See `ugs_backend::dbus`'s `apply_reconfigure` docs.
+	async fn apply_reconfigure(&self, candidate: ReconfigurableConfigDto) -> zbus::Result<()>;
 }
 
 /// Connect to the backend's D-Bus service on the session bus.
