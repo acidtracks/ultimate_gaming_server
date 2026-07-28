@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Configuration</h1>
+
+{% if let Some(message) = message %}<p class="muted">{{ message }}</p>{% endif %}
+
+<form method="post" action="/configuration">
+
+<div class="card">
+<h2>Serveur</h2>
+<label>Nom du serveur<input type="text" name="name" value="{{ name }}" required></label>
+<label>Adresse d'écoute<input type="text" name="address" value="{{ address }}" required></label>
+<label>Délai d'inactivité du flux (secondes)<input type="number" name="stream_timeout" value="{{ stream_timeout }}" min="0" required></label>
+</div>
+
+<div class="card">
+<h2>Vidéo</h2>
+<label>Port<input type="number" name="video_port" value="{{ video_port }}" min="1" max="65535" required></label>
+<label>Pourcentage de correction d'erreur (FEC)<input type="number" name="video_fec_percentage" value="{{ video_fec_percentage }}" min="0" max="100" required></label>
+<label><input type="checkbox" name="video_encrypt" value="true" {% if video_encrypt %}checked{% endif %}> Chiffrer le flux vidéo (AES-128-GCM)</label>
+<label><input type="checkbox" name="video_log_frame_spikes" value="true" {% if video_log_frame_spikes %}checked{% endif %}> Journaliser les pics de latence d'encodage</label>
+<label>Import
+  <select name="video_import">
+    <option value="0" {% if video_import == 0 %}selected{% endif %}>Auto</option>
+    <option value="1" {% if video_import == 1 %}selected{% endif %}>Vulkan</option>
+  </select>
+</label>
+<label>Conversion couleur
+  <select name="video_convert">
+    <option value="0" {% if video_convert == 0 %}selected{% endif %}>Auto</option>
+    <option value="1" {% if video_convert == 1 %}selected{% endif %}>Vulkan</option>
+  </select>
+</label>
+<label>Encodeur
+  <select name="video_encoder">
+    <option value="0" {% if video_encoder == 0 %}selected{% endif %}>Auto</option>
+    <option value="1" {% if video_encoder == 1 %}selected{% endif %}>Vulkan</option>
+    <option value="2" {% if video_encoder == 2 %}selected{% endif %}>NVENC</option>
+  </select>
+</label>
+</div>
+
+<div class="card">
+<h2>Audio</h2>
+<label>Port<input type="number" name="audio_port" value="{{ audio_port }}" min="1" max="65535" required></label>
+</div>
+
+<div class="card">
+<h2>Contrôle / Manette</h2>
+<label>Port<input type="number" name="control_port" value="{{ control_port }}" min="1" max="65535" required></label>
+<label>Appui long bouton Home (ms)<input type="number" name="home_hold_ms" value="{{ home_hold_ms }}" min="0" required></label>
+<label>Durée de vibration (ms)<input type="number" name="home_rumble_duration_ms" value="{{ home_rumble_duration_ms }}" min="0" required></label>
+<label>Intensité de vibration (0.0 - 1.0)<input type="number" name="home_rumble_intensity" value="{{ home_rumble_intensity }}" min="0" max="1" step="0.01" required></label>
+<label><input type="checkbox" name="home_suppress" value="true" {% if home_suppress %}checked{% endif %}> Supprimer l'action par défaut du bouton Home</label>
+</div>
+
+<div class="card">
+<h2>Compositeur</h2>
+<label>GPU (optionnel, ex. identifiant PCI)<input type="text" name="compositor_gpu" value="{{ compositor_gpu }}"></label>
+<label><input type="checkbox" name="compositor_hdr" value="true" {% if compositor_hdr %}checked{% endif %}> HDR activé</label>
+<label>Disposition clavier (ex. "us", "fr")<input type="text" name="keyboard_layout" value="{{ keyboard_layout }}" required></label>
+<label>Variante clavier<input type="text" name="keyboard_variant" value="{{ keyboard_variant }}"></label>
+<label>Modèle clavier<input type="text" name="keyboard_model" value="{{ keyboard_model }}"></label>
+<label>Options clavier<input type="text" name="keyboard_options" value="{{ keyboard_options }}"></label>
+</div>
+
+<button type="submit">Enregistrer</button>
+<p class="muted">Les changements sont enregistrés dans <code>config.toml</code> immédiatement, mais ne prennent effet qu'au prochain redémarrage du service <code>ugs-backend</code> (pas de rechargement à chaud aujourd'hui).</p>
+</form>
+{% endblock %}

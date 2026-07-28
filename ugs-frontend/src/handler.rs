@@ -14,6 +14,10 @@ use hyper::{Method, Request, Response, StatusCode};
 use serde::Deserialize;
 
 use ugs_apps::ApplicationConfig;
+use ugs_backend::dbus::{
+	AudioStreamConfigDto, CompositorConfigDto, ControlStreamConfigDto, GamepadConfigDto, HomeButtonConfigDto,
+	KeyboardConfigDto, ReconfigurableConfigDto, VideoStreamConfigDto,
+};
 use ugs_protocol::backend_client::BackendProxy;
 use ugs_protocol::state::PersistentState;
 use ugs_webserver::HttpHandler;
@@ -288,38 +292,150 @@ impl AdminService {
 		}
 	}
 
-	// -- Settings --------------------------------------------------------------------------
+	// -- Configuration (server identity + stream/compositor sections) -----------------------
 
-	async fn settings_page(&self, saved: bool) -> Response<Full<Bytes>> {
+	async fn configuration_page(&self, message: Option<String>) -> Response<Full<Bytes>> {
 		let server_config = match config::load(&self.config_path) {
 			Ok(c) => c,
 			Err(e) => return internal_error(e),
 		};
+		let reconfigurable = match config::load_reconfigurable(&self.config_path) {
+			Ok(r) => r,
+			Err(e) => return internal_error(e),
+		};
+
 		html_response(
-			SettingsTemplate {
+			ConfigurationTemplate {
+				message,
 				name: server_config.name,
-				address: server_config.address,
-				saved,
+				address: reconfigurable.address,
+				stream_timeout: reconfigurable.stream_timeout,
+				video_port: reconfigurable.video.port,
+				video_fec_percentage: reconfigurable.video.fec_percentage,
+				video_encrypt: reconfigurable.video.encrypt,
+				video_log_frame_spikes: reconfigurable.video.log_frame_spikes,
+				video_import: reconfigurable.video.import as u8,
+				video_convert: reconfigurable.video.convert as u8,
+				video_encoder: reconfigurable.video.encoder as u8,
+				audio_port: reconfigurable.audio.port,
+				control_port: reconfigurable.control.port,
+				home_hold_ms: reconfigurable.control.gamepad.home_button.hold_ms,
+				home_rumble_duration_ms: reconfigurable.control.gamepad.home_button.rumble_duration_ms,
+				home_rumble_intensity: reconfigurable.control.gamepad.home_button.rumble_intensity,
+				home_suppress: reconfigurable.control.gamepad.home_button.suppress_home,
+				compositor_gpu: reconfigurable.compositor.gpu.unwrap_or_default(),
+				compositor_hdr: reconfigurable.compositor.hdr,
+				keyboard_layout: reconfigurable.compositor.keyboard.layout,
+				keyboard_variant: reconfigurable.compositor.keyboard.variant,
+				keyboard_model: reconfigurable.compositor.keyboard.model,
+				keyboard_options: reconfigurable.compositor.keyboard.options.unwrap_or_default(),
 			}
 			.render(),
 		)
 	}
 
-	async fn settings_save(&self, request: Request<hyper::body::Incoming>) -> Response<Full<Bytes>> {
+	async fn configuration_save(&self, request: Request<hyper::body::Incoming>) -> Response<Full<Bytes>> {
 		#[derive(Deserialize)]
-		struct SettingsForm {
+		struct ConfigForm {
 			name: String,
 			address: String,
+			stream_timeout: u64,
+			video_port: u16,
+			video_fec_percentage: u8,
+			#[serde(default)]
+			video_encrypt: bool,
+			#[serde(default)]
+			video_log_frame_spikes: bool,
+			video_import: u8,
+			video_convert: u8,
+			video_encoder: u8,
+			audio_port: u16,
+			control_port: u16,
+			home_hold_ms: u64,
+			home_rumble_duration_ms: u64,
+			home_rumble_intensity: f64,
+			#[serde(default)]
+			home_suppress: bool,
+			#[serde(default)]
+			compositor_gpu: String,
+			#[serde(default)]
+			compositor_hdr: bool,
+			keyboard_layout: String,
+			#[serde(default)]
+			keyboard_variant: String,
+			#[serde(default)]
+			keyboard_model: String,
+			#[serde(default)]
+			keyboard_options: String,
 		}
-		let form: SettingsForm = match Self::read_form(request).await {
+
+		let form: ConfigForm = match Self::read_form(request).await {
 			Ok(form) => form,
 			Err(e) => return bad_request(e),
 		};
-		if let Err(e) = config::save_identity(&self.config_path, &form.name, &form.address) {
+
+		let candidate = ReconfigurableConfigDto {
+			address: form.address.clone(),
+			stream_timeout: form.stream_timeout,
+			compositor: CompositorConfigDto {
+				gpu: form.compositor_gpu.clone(),
+				hdr: form.compositor_hdr,
+				keyboard: KeyboardConfigDto {
+					layout: form.keyboard_layout.clone(),
+					variant: form.keyboard_variant.clone(),
+					model: form.keyboard_model.clone(),
+					options: form.keyboard_options.clone(),
+				},
+			},
+			video: VideoStreamConfigDto {
+				port: form.video_port,
+				fec_percentage: form.video_fec_percentage,
+				encrypt: form.video_encrypt,
+				log_frame_spikes: form.video_log_frame_spikes,
+				import: form.video_import,
+				convert: form.video_convert,
+				encoder: form.video_encoder,
+			},
+			audio: AudioStreamConfigDto { port: form.audio_port },
+			control: ControlStreamConfigDto {
+				port: form.control_port,
+				gamepad: GamepadConfigDto {
+					home_button: HomeButtonConfigDto {
+						hold_ms: form.home_hold_ms,
+						rumble_duration_ms: form.home_rumble_duration_ms,
+						rumble_intensity: form.home_rumble_intensity,
+						suppress_home: form.home_suppress,
+					},
+				},
+			},
+		};
+
+		// Informational only -- classifies what the change *would* require, but nothing in
+		// ugs-backend actually re-reads config.toml until it's restarted (there's no live
+		// hot-reload today regardless of tier). Best-effort: don't block saving on this.
+		let outcome_message = match self.backend.reconfigure(candidate.clone()).await {
+			Ok((_diff, outcome)) => outcome_message(outcome),
+			Err(e) => {
+				tracing::warn!("Failed to classify config change (saving anyway): {e}");
+				"Enregistré. Redémarrez ugs-backend pour appliquer ce changement.".to_string()
+			},
+		};
+
+		if let Err(e) = config::save_reconfigurable(&self.config_path, &form.name, &candidate) {
 			return internal_error(e);
 		}
-		self.settings_page(true).await
+		self.configuration_page(Some(outcome_message)).await
 	}
+}
+
+fn outcome_message(outcome: u8) -> String {
+	let tier = match outcome {
+		0 => "sans incidence sur une session déjà lancée",
+		1 => "l'encodeur sera reconstruit au prochain lancement",
+		2 => "un redémarrage de session sera nécessaire au prochain lancement",
+		_ => "sévérité inconnue",
+	};
+	format!("Enregistré ({tier}). Redémarrez ugs-backend pour appliquer ce changement.")
 }
 
 #[async_trait::async_trait]
@@ -353,8 +469,8 @@ impl HttpHandler for AdminService {
 			(Method::POST, "/apps/add") => self.apps_add(request).await,
 			(Method::GET, "/clients") => self.clients_page(None).await,
 			(Method::POST, "/clients/legacy/clear") => self.clients_clear_legacy().await,
-			(Method::GET, "/settings") => self.settings_page(false).await,
-			(Method::POST, "/settings") => self.settings_save(request).await,
+			(Method::GET, "/configuration") => self.configuration_page(None).await,
+			(Method::POST, "/configuration") => self.configuration_save(request).await,
 			(Method::POST, _) if path.starts_with("/apps/") && path.ends_with("/delete") => {
 				let index_str = &path["/apps/".len()..path.len() - "/delete".len()];
 				match index_str.parse::<usize>() {
@@ -426,11 +542,31 @@ struct ClientsTemplate {
 }
 
 #[derive(Template)]
-#[template(path = "settings.html")]
-struct SettingsTemplate {
+#[template(path = "configuration.html")]
+struct ConfigurationTemplate {
+	message: Option<String>,
 	name: String,
 	address: String,
-	saved: bool,
+	stream_timeout: u64,
+	video_port: u16,
+	video_fec_percentage: u8,
+	video_encrypt: bool,
+	video_log_frame_spikes: bool,
+	video_import: u8,
+	video_convert: u8,
+	video_encoder: u8,
+	audio_port: u16,
+	control_port: u16,
+	home_hold_ms: u64,
+	home_rumble_duration_ms: u64,
+	home_rumble_intensity: f64,
+	home_suppress: bool,
+	compositor_gpu: String,
+	compositor_hdr: bool,
+	keyboard_layout: String,
+	keyboard_variant: String,
+	keyboard_model: String,
+	keyboard_options: String,
 }
 
 // -- Helpers -----------------------------------------------------------------------------------

@@ -7,22 +7,38 @@ fn temp_config_path(name: &str) -> std::path::PathBuf {
 }
 
 #[test]
-fn save_identity_preserves_other_keys() {
-	let path = temp_config_path("identity");
+fn save_reconfigurable_preserves_untouched_keys_and_round_trips() {
+	let path = temp_config_path("reconfigurable");
 	std::fs::write(
 		&path,
 		"name = \"Old Name\"\naddress = \"0.0.0.0\"\n\n[webserver]\nport = 47989\n",
 	)
 	.unwrap();
 
-	save_identity(&path, "New Name", "192.168.1.50").unwrap();
+	let candidate = ugs_backend::dbus::ReconfigurableConfigDto {
+		address: "192.168.1.50".to_string(),
+		stream_timeout: 45,
+		video: ugs_backend::dbus::VideoStreamConfigDto {
+			port: 47998,
+			fec_percentage: 20,
+			encoder: 2, // Nvenc
+			..Default::default()
+		},
+		..Default::default()
+	};
+	save_reconfigurable(&path, "New Name", &candidate).unwrap();
 
+	// Both what this touches and what it doesn't.
 	let loaded = load(&path).unwrap();
 	assert_eq!(loaded.name, "New Name");
-	assert_eq!(loaded.address, "192.168.1.50");
-
 	let raw = std::fs::read_to_string(&path).unwrap();
 	assert!(raw.contains("port = 47989"));
+
+	let reconfigurable = load_reconfigurable(&path).unwrap();
+	assert_eq!(reconfigurable.address, "192.168.1.50");
+	assert_eq!(reconfigurable.stream_timeout, 45);
+	assert_eq!(reconfigurable.video.port, 47998);
+	assert_eq!(reconfigurable.video.encoder as u8, 2);
 
 	std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }
