@@ -103,7 +103,7 @@ A configuration file is created automatically if the path you provide doesn't ex
 
 ### Web administration UI
 
-`ugs-admin` serves a small web UI (default port `8080`, `[admin] port` in `config.toml`) for day-to-day administration without hand-editing `config.toml`: a dashboard (current session status, GPU HDR capability), game-library management (add/remove applications), and paired-device management (list/revoke individual pairings, or bulk-clear pairings made before this tracking existed).
+`ugs-admin` serves a small web UI (default port `8080`, `[admin] port` in `config.toml`) for day-to-day administration without hand-editing `config.toml`: a dashboard (current session status, GPU HDR capability), game-library management (add/remove applications), and paired-device management (list/revoke individual pairings, complete a new device's pairing by entering the PIN Moonlight shows you, or bulk-clear pairings made before this tracking existed).
 
 Set (or change) the admin password with:
 
@@ -115,8 +115,7 @@ It's plain HTTP, meant for LAN-only access — there's no TLS here, so treat it 
 
 ### Pairing with a client
 
-When you connect with Moonlight for the first time, it will show a PIN.
-A notification will appear on the host that you can click to open the pairing page, or you can visit it manually at http://localhost:47989/pin .
+When you connect with Moonlight for the first time, it will show a PIN. Enter it in `ugs-admin`'s "Appareils appairés" page (it shows a form for any device currently waiting on a PIN), a notification that appears on the host and opens the pairing page, or manually at http://localhost:47989/pin .
 
 You can also pair from the command line:
 
