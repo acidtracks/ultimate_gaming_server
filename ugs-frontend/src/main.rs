@@ -10,6 +10,7 @@
 
 mod auth;
 mod config;
+mod gamestream_client;
 mod handler;
 
 use std::io::IsTerminal;

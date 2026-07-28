@@ -73,6 +73,13 @@ impl ClientManager {
 		&self.state
 	}
 
+	/// Unique ids currently mid-pairing (past `getservercert`, waiting for a PIN) -- for the
+	/// admin UI's pairing page to poll, so an admin doesn't need to copy the id by hand from
+	/// the desktop notification/`/pin` page.
+	pub fn pending_client_ids(&self) -> Vec<String> {
+		self.pending_clients.read().map(|inner| inner.keys().cloned().collect()).unwrap_or_default()
+	}
+
 	pub(crate) fn is_paired(&self, id: String) -> Result<bool, ()> {
 		self.state.has_client(id)
 	}
@@ -198,6 +205,11 @@ impl ClientManager {
 		self.state
 			.add_paired_client(id.to_string(), fingerprint.clone())
 			.map_err(|_| tracing::warn!("Failed to persist paired client '{id}' ({fingerprint})"))?;
+
+		// Pairing is complete -- drop the pending-client bookkeeping (salt, in-progress
+		// challenge state) so it doesn't linger forever, and so `pending_client_ids()` (the
+		// admin UI's "waiting for a PIN" list) doesn't keep showing an already-paired client.
+		inner.remove(id);
 
 		Ok(())
 	}

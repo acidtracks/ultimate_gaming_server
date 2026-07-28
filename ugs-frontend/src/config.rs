@@ -31,6 +31,9 @@ pub struct ServerConfig {
 	pub address: String,
 	pub applications: Vec<ApplicationConfig>,
 	pub admin: AdminConfig,
+	/// The GameStream service's plain-HTTP port (`webserver.port`) -- used to reach its
+	/// `/admin-api/pending-pairings` and `/submit-pin` endpoints (see `gamestream_client`).
+	pub webserver_port: u16,
 }
 
 fn load_table(path: &Path) -> Result<toml::Table, String> {
@@ -59,12 +62,20 @@ pub fn load(path: &Path) -> Result<ServerConfig, String> {
 	let address = table.get("address").and_then(|v| v.as_str()).unwrap_or("0.0.0.0").to_string();
 	let applications: Vec<ApplicationConfig> = section(&table, "application")?;
 	let admin: AdminConfig = section(&table, "admin")?;
+	let webserver_port = table
+		.get("webserver")
+		.and_then(|v| v.as_table())
+		.and_then(|t| t.get("port"))
+		.and_then(|v| v.as_integer())
+		.and_then(|p| u16::try_from(p).ok())
+		.unwrap_or(47989);
 
 	Ok(ServerConfig {
 		name,
 		address,
 		applications,
 		admin,
+		webserver_port,
 	})
 }
 

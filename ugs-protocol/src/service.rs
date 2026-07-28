@@ -394,6 +394,20 @@ impl GameStreamService {
 		}
 	}
 
+	/// `GET /admin-api/pending-pairings` -- unique ids currently waiting for a PIN, for the
+	/// admin UI to poll (see `ugs-frontend`'s pairing page). Not part of the NVHTTP protocol
+	/// Moonlight itself speaks; scoped under `/admin-api/` and gated behind the same
+	/// `enable_pairing` flag as `/pin`/`/submit-pin` since it's meaningless without them.
+	fn pending_pairings(&self) -> Response<Full<Bytes>> {
+		let ids = self.client_manager.pending_client_ids();
+		let body = serde_json::json!({ "pending": ids }).to_string();
+		let mut response = Response::new(Full::new(Bytes::from(body)));
+		response
+			.headers_mut()
+			.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+		response
+	}
+
 	async fn unpair(&self, _params: HashMap<String, String>) -> Response<Full<Bytes>> {
 		let xml = r#"<root status_code="200"/>"#;
 		let mut response = Response::new(Full::new(Bytes::from(xml)));
@@ -818,6 +832,12 @@ impl HttpHandler for GameStreamService {
 					self.submit_pin(request).await
 				},
 				(&Method::GET, "/unpair") => self.unpair(params).await,
+				(&Method::GET, "/admin-api/pending-pairings") => {
+					if !self.webserver_config.enable_pairing {
+						return bad_request("Pairing is disabled.".to_string());
+					}
+					self.pending_pairings()
+				},
 				(method, uri) => {
 					tracing::warn!("Unhandled {method} request with URI '{uri}'");
 					not_found()

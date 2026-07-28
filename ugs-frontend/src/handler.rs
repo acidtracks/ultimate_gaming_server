@@ -213,7 +213,7 @@ impl AdminService {
 
 	// -- Paired clients --------------------------------------------------------------------
 
-	async fn clients_page(&self) -> Response<Full<Bytes>> {
+	async fn clients_page(&self, pin_error: Option<String>) -> Response<Full<Bytes>> {
 		let paired = match self.persistent_state.list_paired_clients() {
 			Ok(paired) => paired,
 			Err(()) => return internal_error("Failed to read paired-client list.".to_string()),
@@ -232,10 +232,22 @@ impl AdminService {
 			})
 			.collect();
 
+		// Best-effort: the GameStream service being briefly unreachable shouldn't break the
+		// rest of this page, just show no pending pairing requests.
+		let webserver_port = config::load(&self.config_path).map(|c| c.webserver_port).unwrap_or(47989);
+		let pending = crate::gamestream_client::pending_pairings(webserver_port)
+			.await
+			.unwrap_or_else(|e| {
+				tracing::warn!("Failed to fetch pending pairings: {e}");
+				Vec::new()
+			});
+
 		html_response(
 			ClientsTemplate {
 				clients,
 				legacy_count: legacy_clients.len().max(legacy_certs.len()),
+				pending,
+				pin_error,
 			}
 			.render(),
 		)
@@ -245,6 +257,27 @@ impl AdminService {
 		match self.persistent_state.remove_paired_client(unique_id) {
 			Ok(_) => redirect("/clients"),
 			Err(()) => internal_error("Failed to persist unpair.".to_string()),
+		}
+	}
+
+	async fn clients_submit_pin(&self, unique_id: &str, request: Request<hyper::body::Incoming>) -> Response<Full<Bytes>> {
+		#[derive(Deserialize)]
+		struct PinForm {
+			pin: String,
+		}
+		let form: PinForm = match Self::read_form(request).await {
+			Ok(form) => form,
+			Err(e) => return self.clients_page(Some(e)).await,
+		};
+
+		let webserver_port = match config::load(&self.config_path) {
+			Ok(c) => c.webserver_port,
+			Err(e) => return internal_error(e),
+		};
+
+		match crate::gamestream_client::submit_pin(webserver_port, unique_id, &form.pin).await {
+			Ok(()) => redirect("/clients"),
+			Err(e) => self.clients_page(Some(e)).await,
 		}
 	}
 
@@ -318,7 +351,7 @@ impl HttpHandler for AdminService {
 			(Method::GET, "/") => self.dashboard().await,
 			(Method::GET, "/apps") => self.apps_page().await,
 			(Method::POST, "/apps/add") => self.apps_add(request).await,
-			(Method::GET, "/clients") => self.clients_page().await,
+			(Method::GET, "/clients") => self.clients_page(None).await,
 			(Method::POST, "/clients/legacy/clear") => self.clients_clear_legacy().await,
 			(Method::GET, "/settings") => self.settings_page(false).await,
 			(Method::POST, "/settings") => self.settings_save(request).await,
@@ -332,6 +365,11 @@ impl HttpHandler for AdminService {
 			(Method::POST, _) if path.starts_with("/clients/") && path.ends_with("/unpair") => {
 				let id = &path["/clients/".len()..path.len() - "/unpair".len()];
 				self.clients_unpair(id).await
+			},
+			(Method::POST, _) if path.starts_with("/clients/pending/") && path.ends_with("/pin") => {
+				let id = &path["/clients/pending/".len()..path.len() - "/pin".len()];
+				let id = id.to_string();
+				self.clients_submit_pin(&id, request).await
 			},
 			_ => not_found(),
 		}
@@ -383,6 +421,8 @@ struct AppsTemplate {
 struct ClientsTemplate {
 	clients: Vec<ClientView>,
 	legacy_count: usize,
+	pending: Vec<String>,
+	pin_error: Option<String>,
 }
 
 #[derive(Template)]

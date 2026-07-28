@@ -1,6 +1,24 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Appareils appairés</h1>
+
+{% if let Some(error) = pin_error %}<p class="error" style="color:#ff6b6b">{{ error }}</p>{% endif %}
+
+{% if !pending.is_empty() %}
+<div class="card">
+<h2>Demandes d'appairage en attente</h2>
+<p class="muted">Un appareil attend qu'on entre le code PIN affiché sur Moonlight.</p>
+{% for id in pending %}
+<form method="post" action="/clients/pending/{{ id }}/pin" style="margin-bottom:0.75rem">
+  <label>Appareil <code>{{ id }}</code> — Code PIN
+    <input type="text" name="pin" inputmode="numeric" autocomplete="one-time-code" required>
+  </label>
+  <button type="submit">Valider le PIN</button>
+</form>
+{% endfor %}
+</div>
+{% endif %}
+
 <table>
 <tr><th>ID client</th><th>Empreinte du certificat</th><th>Appairé le</th><th></th></tr>
 {% for client in clients %}
