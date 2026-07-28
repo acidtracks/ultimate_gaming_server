@@ -29,6 +29,15 @@ use ugs_stream::audio::{
 use ugs_stream::control::input::gamepad::{GamepadConfig, HomeButtonConfig};
 use ugs_stream::control::ControlStreamConfig;
 use ugs_stream::video::{VideoStreamConfig, VideoStreamContext};
+
+/// Re-exported so `ugs-config`'s merge logic can serialize a *real* config struct (proper
+/// string-tagged enums, matching what `Config::load()` actually parses back) instead of the
+/// D-Bus wire DTOs above (raw `u8` enum values) -- see `ugs_config::merge`'s doc comment for
+/// why that distinction matters.
+pub use ugs_compositor::CompositorConfig as RealCompositorConfig;
+pub use ugs_stream::audio::AudioStreamConfig as RealAudioStreamConfig;
+pub use ugs_stream::control::ControlStreamConfig as RealControlStreamConfig;
+pub use ugs_stream::video::VideoStreamConfig as RealVideoStreamConfig;
 use ugs_session::{SessionContext, SessionKeyData, SessionKeys};
 
 pub const SERVICE_NAME: &str = "org.ugs.Backend";

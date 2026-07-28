@@ -103,7 +103,35 @@ fn merge_applies_changed_fields() {
 	let document: toml::Table = toml::from_str(&merged).unwrap();
 
 	assert_eq!(document["compositor"]["hdr"].as_bool(), Some(false));
-	assert_eq!(document["stream"]["video"]["encoder"].as_integer(), Some(2));
+	// Written as the enum's string tag ("nvenc"), not its D-Bus wire u8 (2) -- Config::load()
+	// parses config.toml expecting the string form; see merge.rs's module doc for why writing
+	// the raw wire value here would silently produce a file the real config loader can't parse.
+	assert_eq!(document["stream"]["video"]["encoder"].as_str(), Some("nvenc"));
+}
+
+#[test]
+fn merge_output_is_parseable_as_the_real_config_structs() {
+	// Regression guard for the bug above: serializing the D-Bus DTOs' raw u8 enum fields
+	// directly into TOML produces integers where Config::load() expects string tags. Prove
+	// the merged output actually deserializes back into the real structs it's supposed to.
+	let mut candidate = candidate_matching_sample();
+	candidate.video.encoder = 2; // Nvenc
+	candidate.video.import = 1; // Vulkan
+	candidate.video.convert = 1; // Vulkan
+
+	let merged = merge_reconfigurable_toml(SAMPLE_CONFIG, &candidate).unwrap();
+	let document: toml::Table = toml::from_str(&merged).unwrap();
+
+	let video: ugs_backend::dbus::RealVideoStreamConfig = document["stream"]["video"].clone().try_into().unwrap();
+	assert_eq!(video.port, 47998);
+	let compositor: ugs_backend::dbus::RealCompositorConfig = document["compositor"].clone().try_into().unwrap();
+	assert!(compositor.hdr);
+	// candidate_matching_sample()'s audio field is Default::default() (port 0), not
+	// SAMPLE_CONFIG's original 48000 -- the merge always writes what the candidate says.
+	let audio: ugs_backend::dbus::RealAudioStreamConfig = document["stream"]["audio"].clone().try_into().unwrap();
+	assert_eq!(audio.port, 0);
+	let control: ugs_backend::dbus::RealControlStreamConfig = document["stream"]["control"].clone().try_into().unwrap();
+	assert_eq!(control.port, 47999);
 }
 
 #[test]
