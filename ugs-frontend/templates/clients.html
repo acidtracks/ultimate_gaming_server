@@ -40,4 +40,19 @@
 </form>
 </div>
 {% endif %}
+
+<script>
+  // Auto-refresh so a new pairing request (or one completing) shows up without a manual
+  // reload -- paused while typing into a PIN field so a refresh can't wipe out input.
+  (function () {
+    let paused = false;
+    document.querySelectorAll('input[name="pin"]').forEach(function (el) {
+      el.addEventListener('focus', function () { paused = true; });
+      el.addEventListener('blur', function () { paused = false; });
+    });
+    setInterval(function () {
+      if (!paused) location.reload();
+    }, 4000);
+  })();
+</script>
 {% endblock %}

@@ -7,6 +7,14 @@
 //! build correctly. `paired_clients` replaces that with a proper linked record per client.
 //! The two legacy sets are kept, frozen (read-only, never written to again), so clients paired
 //! before this change keep working without needing to re-pair -- see [`PersistentState::new`].
+//!
+//! **Two independent processes hold a `PersistentState` for the same file**: the GameStream
+//! service (real pairing handshakes happen there) and `ugs-admin` (the admin UI, which mostly
+//! reads this for display and occasionally unpairs/clears legacy entries). Every method here
+//! re-reads the file fresh before acting instead of trusting the in-memory copy, precisely so
+//! that whichever process *didn't* make the last write still sees it -- without this, e.g.
+//! `ugs-admin` would keep showing whatever pairing state existed when it last started, oblivious
+//! to devices paired since via the GameStream service.
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -87,7 +95,33 @@ impl PersistentState {
 		Ok(state)
 	}
 
+	/// Re-read the file fresh, replacing the in-memory copy -- see the module docs for why
+	/// every other method calls this first. A no-op (keeps serving the in-memory copy) if the
+	/// file is momentarily missing or unparseable rather than resetting to fresh/empty state,
+	/// since either would look like sudden, silent data loss to whichever process observes it.
+	fn reload(&self) -> Result<(), ()> {
+		if !self.path.exists() {
+			return Ok(());
+		}
+		let serialized =
+			std::fs::read_to_string(&self.path).map_err(|e| tracing::error!("Failed to read state file: {e}"))?;
+		let fresh: StateData = match toml::from_str(&serialized) {
+			Ok(fresh) => fresh,
+			Err(e) => {
+				tracing::error!("Failed to parse state file at '{}': {e}", self.path.display());
+				return Ok(());
+			},
+		};
+		let mut data = self
+			.data
+			.write()
+			.map_err(|poison| tracing::error!("RwLock poisoned: {poison}"))?;
+		*data = fresh;
+		Ok(())
+	}
+
 	pub fn get_uuid(&self) -> Result<String, ()> {
+		self.reload()?;
 		let data = self
 			.data
 			.read()
@@ -113,6 +147,7 @@ impl PersistentState {
 	}
 
 	pub(crate) fn has_client(&self, client: String) -> Result<bool, ()> {
+		self.reload()?;
 		let data = self
 			.data
 			.read()
@@ -121,6 +156,7 @@ impl PersistentState {
 	}
 
 	pub(crate) fn has_paired_cert(&self, fingerprint: String) -> Result<bool, ()> {
+		self.reload()?;
 		let data = self
 			.data
 			.read()
@@ -132,6 +168,7 @@ impl PersistentState {
 	/// it just paired with. Only writes to `paired_clients` -- the legacy `clients`/
 	/// `paired_certs` sets are frozen (see the module docs).
 	pub(crate) fn add_paired_client(&self, unique_id: String, cert_fingerprint: String) -> Result<bool, ()> {
+		self.reload()?;
 		let inserted = {
 			let mut data = self
 				.data
@@ -162,6 +199,7 @@ impl PersistentState {
 	/// Clients paired since `paired_clients` was introduced -- each entry can be individually
 	/// unpaired via [`Self::remove_paired_client`].
 	pub fn list_paired_clients(&self) -> Result<Vec<PairedClient>, ()> {
+		self.reload()?;
 		let data = self
 			.data
 			.read()
@@ -173,6 +211,7 @@ impl PersistentState {
 	/// recorded for these, so they can't be individually unpaired; see
 	/// [`Self::clear_legacy_pairings`].
 	pub fn legacy_pairings(&self) -> Result<(Vec<String>, Vec<String>), ()> {
+		self.reload()?;
 		let data = self
 			.data
 			.read()
@@ -186,6 +225,7 @@ impl PersistentState {
 	/// Remove a single client added since `paired_clients` was introduced. Returns `false` if
 	/// no such client is on record.
 	pub fn remove_paired_client(&self, unique_id: &str) -> Result<bool, ()> {
+		self.reload()?;
 		let removed = {
 			let mut data = self
 				.data
@@ -205,6 +245,7 @@ impl PersistentState {
 	/// [`Self::legacy_pairings`] for why these can't be removed individually. Devices affected
 	/// will need to re-pair, after which they're tracked properly.
 	pub fn clear_legacy_pairings(&self) -> Result<(), ()> {
+		self.reload()?;
 		{
 			let mut data = self
 				.data
