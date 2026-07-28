@@ -1,0 +1,462 @@
+//! HTTP routing and the auth gate for the admin web UI. Implements `ugs_webserver::HttpHandler`
+//! -- `ugs-webserver` owns the transport (listening, accept loop), this only ever receives an
+//! already-accepted request to dispatch. Plain HTTP only (LAN-only admin tool, no TLS cert
+//! bootstrap needed here).
+
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use askama::Template;
+use http_body_util::{BodyExt, Full, Limited};
+use hyper::body::Bytes;
+use hyper::{Method, Request, Response, StatusCode};
+use serde::Deserialize;
+
+use ugs_apps::ApplicationConfig;
+use ugs_protocol::backend_client::BackendProxy;
+use ugs_protocol::state::PersistentState;
+use ugs_webserver::HttpHandler;
+
+use crate::auth::{verify_password, Sessions};
+use crate::config;
+
+const SESSION_COOKIE: &str = "ugs_admin_session";
+const MAX_BODY_BYTES: usize = 16 * 1024;
+
+pub struct AdminService {
+	config_path: PathBuf,
+	sessions: Sessions,
+	backend: BackendProxy<'static>,
+	persistent_state: PersistentState,
+}
+
+impl AdminService {
+	pub fn new(config_path: PathBuf, backend: BackendProxy<'static>, persistent_state: PersistentState) -> Self {
+		Self {
+			config_path,
+			sessions: Sessions::new(),
+			backend,
+			persistent_state,
+		}
+	}
+
+	fn session_token_from(request: &Request<hyper::body::Incoming>) -> Option<String> {
+		let cookie_header = request.headers().get(hyper::header::COOKIE)?.to_str().ok()?;
+		cookie_header.split(';').find_map(|part| part.trim().strip_prefix(&format!("{SESSION_COOKIE}="))).map(str::to_string)
+	}
+
+	fn is_authenticated(&self, request: &Request<hyper::body::Incoming>) -> bool {
+		Self::session_token_from(request)
+			.map(|token| self.sessions.is_valid(&token))
+			.unwrap_or(false)
+	}
+
+	async fn read_form<T: for<'de> Deserialize<'de>>(request: Request<hyper::body::Incoming>) -> Result<T, String> {
+		let body = Limited::new(request.into_body(), MAX_BODY_BYTES)
+			.collect()
+			.await
+			.map_err(|e| format!("Failed to read request body: {e}"))?
+			.to_bytes();
+		serde_urlencoded::from_bytes(&body).map_err(|e| format!("Invalid form body: {e}"))
+	}
+
+	// -- Login / logout --------------------------------------------------------------------
+
+	fn login_page(error: Option<String>) -> Response<Full<Bytes>> {
+		html_response(LoginTemplate { error }.render())
+	}
+
+	async fn login_submit(&self, request: Request<hyper::body::Incoming>) -> Response<Full<Bytes>> {
+		#[derive(Deserialize)]
+		struct LoginForm {
+			password: String,
+		}
+
+		let form: LoginForm = match Self::read_form(request).await {
+			Ok(form) => form,
+			Err(e) => return Self::login_page(Some(e)),
+		};
+
+		let Ok(server_config) = config::load(&self.config_path) else {
+			return Self::login_page(Some("Impossible de lire la configuration.".to_string()));
+		};
+		let Some(hash) = server_config.admin.password_hash else {
+			return Self::login_page(Some(
+				"Aucun mot de passe admin configuré -- voir `ugs-admin set-password`.".to_string(),
+			));
+		};
+
+		if !verify_password(&form.password, &hash) {
+			return Self::login_page(Some("Mot de passe incorrect.".to_string()));
+		}
+
+		let token = self.sessions.create();
+		let mut response = redirect("/");
+		if let Ok(value) = format!("{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict").parse() {
+			response.headers_mut().insert(hyper::header::SET_COOKIE, value);
+		}
+		response
+	}
+
+	fn logout(&self, request: &Request<hyper::body::Incoming>) -> Response<Full<Bytes>> {
+		if let Some(token) = Self::session_token_from(request) {
+			self.sessions.remove(&token);
+		}
+		let mut response = redirect("/login");
+		if let Ok(value) = format!("{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0").parse() {
+			response.headers_mut().insert(hyper::header::SET_COOKIE, value);
+		}
+		response
+	}
+
+	// -- Dashboard ---------------------------------------------------------------------------
+
+	async fn dashboard(&self) -> Response<Full<Bytes>> {
+		let server_config = match config::load(&self.config_path) {
+			Ok(c) => c,
+			Err(e) => return internal_error(e),
+		};
+
+		let hdr_capable = self.backend.get_capabilities().await.unwrap_or(false);
+		let session = match self.backend.get_session_context().await {
+			Ok((true, context)) => Some(SessionView {
+				app_title: context.application.title,
+				resolution: format!("{}x{}", context.resolution.0, context.resolution.1),
+				refresh_rate: context.refresh_rate,
+				hdr_label: yes_no(context.hdr).to_string(),
+			}),
+			_ => None,
+		};
+
+		html_response(
+			DashboardTemplate {
+				server_name: server_config.name,
+				session,
+				hdr_capable_label: yes_no(hdr_capable).to_string(),
+			}
+			.render(),
+		)
+	}
+
+	// -- Apps ----------------------------------------------------------------------------------
+
+	async fn apps_page(&self) -> Response<Full<Bytes>> {
+		let server_config = match config::load(&self.config_path) {
+			Ok(c) => c,
+			Err(e) => return internal_error(e),
+		};
+		let applications = server_config
+			.applications
+			.into_iter()
+			.map(|app| AppView {
+				title: app.title,
+				command_display: app.command.join(" "),
+			})
+			.collect();
+		html_response(AppsTemplate { applications }.render())
+	}
+
+	async fn apps_add(&self, request: Request<hyper::body::Incoming>) -> Response<Full<Bytes>> {
+		#[derive(Deserialize)]
+		struct AddAppForm {
+			title: String,
+			command: String,
+			#[serde(default)]
+			boxart: String,
+		}
+
+		let form: AddAppForm = match Self::read_form(request).await {
+			Ok(form) => form,
+			Err(e) => return bad_request(e),
+		};
+
+		let mut server_config = match config::load(&self.config_path) {
+			Ok(c) => c,
+			Err(e) => return internal_error(e),
+		};
+		server_config.applications.push(ApplicationConfig {
+			title: form.title,
+			boxart: if form.boxart.trim().is_empty() {
+				None
+			} else {
+				Some(form.boxart.trim().into())
+			},
+			command: form.command.split_whitespace().map(str::to_string).collect(),
+			pre_command: Vec::new(),
+			post_command: Vec::new(),
+			stdout: None,
+			stderr: None,
+			launch_timeout_secs: ugs_apps::default_launch_timeout(),
+		});
+
+		if let Err(e) = config::save_applications(&self.config_path, &server_config.applications) {
+			return internal_error(e);
+		}
+		redirect("/apps")
+	}
+
+	async fn apps_delete(&self, index: usize) -> Response<Full<Bytes>> {
+		let mut server_config = match config::load(&self.config_path) {
+			Ok(c) => c,
+			Err(e) => return internal_error(e),
+		};
+		if index >= server_config.applications.len() {
+			return bad_request("No such application.".to_string());
+		}
+		server_config.applications.remove(index);
+		if let Err(e) = config::save_applications(&self.config_path, &server_config.applications) {
+			return internal_error(e);
+		}
+		redirect("/apps")
+	}
+
+	// -- Paired clients --------------------------------------------------------------------
+
+	async fn clients_page(&self) -> Response<Full<Bytes>> {
+		let paired = match self.persistent_state.list_paired_clients() {
+			Ok(paired) => paired,
+			Err(()) => return internal_error("Failed to read paired-client list.".to_string()),
+		};
+		let (legacy_clients, legacy_certs) = match self.persistent_state.legacy_pairings() {
+			Ok(legacy) => legacy,
+			Err(()) => return internal_error("Failed to read legacy pairing state.".to_string()),
+		};
+
+		let clients = paired
+			.into_iter()
+			.map(|c| ClientView {
+				unique_id: c.unique_id,
+				cert_fingerprint: c.cert_fingerprint,
+				paired_at_display: format_unix_timestamp(c.paired_at),
+			})
+			.collect();
+
+		html_response(
+			ClientsTemplate {
+				clients,
+				legacy_count: legacy_clients.len().max(legacy_certs.len()),
+			}
+			.render(),
+		)
+	}
+
+	async fn clients_unpair(&self, unique_id: &str) -> Response<Full<Bytes>> {
+		match self.persistent_state.remove_paired_client(unique_id) {
+			Ok(_) => redirect("/clients"),
+			Err(()) => internal_error("Failed to persist unpair.".to_string()),
+		}
+	}
+
+	async fn clients_clear_legacy(&self) -> Response<Full<Bytes>> {
+		match self.persistent_state.clear_legacy_pairings() {
+			Ok(()) => redirect("/clients"),
+			Err(()) => internal_error("Failed to clear legacy pairings.".to_string()),
+		}
+	}
+
+	// -- Settings --------------------------------------------------------------------------
+
+	async fn settings_page(&self, saved: bool) -> Response<Full<Bytes>> {
+		let server_config = match config::load(&self.config_path) {
+			Ok(c) => c,
+			Err(e) => return internal_error(e),
+		};
+		html_response(
+			SettingsTemplate {
+				name: server_config.name,
+				address: server_config.address,
+				saved,
+			}
+			.render(),
+		)
+	}
+
+	async fn settings_save(&self, request: Request<hyper::body::Incoming>) -> Response<Full<Bytes>> {
+		#[derive(Deserialize)]
+		struct SettingsForm {
+			name: String,
+			address: String,
+		}
+		let form: SettingsForm = match Self::read_form(request).await {
+			Ok(form) => form,
+			Err(e) => return bad_request(e),
+		};
+		if let Err(e) = config::save_identity(&self.config_path, &form.name, &form.address) {
+			return internal_error(e);
+		}
+		self.settings_page(true).await
+	}
+}
+
+#[async_trait::async_trait]
+impl HttpHandler for AdminService {
+	async fn handle(
+		&self,
+		request: Request<hyper::body::Incoming>,
+		_local_address: Option<SocketAddr>,
+		_mac_address: Option<String>,
+		_https: bool,
+		_peer_cert_fingerprint: Option<String>,
+	) -> Response<Full<Bytes>> {
+		let method = request.method().clone();
+		let path = request.uri().path().to_string();
+
+		if method == Method::GET && path == "/login" {
+			return Self::login_page(None);
+		}
+		if method == Method::POST && path == "/login" {
+			return self.login_submit(request).await;
+		}
+
+		if !self.is_authenticated(&request) {
+			return redirect("/login");
+		}
+
+		match (method.clone(), path.as_str()) {
+			(Method::POST, "/logout") => self.logout(&request),
+			(Method::GET, "/") => self.dashboard().await,
+			(Method::GET, "/apps") => self.apps_page().await,
+			(Method::POST, "/apps/add") => self.apps_add(request).await,
+			(Method::GET, "/clients") => self.clients_page().await,
+			(Method::POST, "/clients/legacy/clear") => self.clients_clear_legacy().await,
+			(Method::GET, "/settings") => self.settings_page(false).await,
+			(Method::POST, "/settings") => self.settings_save(request).await,
+			(Method::POST, _) if path.starts_with("/apps/") && path.ends_with("/delete") => {
+				let index_str = &path["/apps/".len()..path.len() - "/delete".len()];
+				match index_str.parse::<usize>() {
+					Ok(index) => self.apps_delete(index).await,
+					Err(_) => bad_request("Invalid application index.".to_string()),
+				}
+			},
+			(Method::POST, _) if path.starts_with("/clients/") && path.ends_with("/unpair") => {
+				let id = &path["/clients/".len()..path.len() - "/unpair".len()];
+				self.clients_unpair(id).await
+			},
+			_ => not_found(),
+		}
+	}
+}
+
+// -- View models + templates ------------------------------------------------------------------
+
+struct SessionView {
+	app_title: String,
+	resolution: String,
+	refresh_rate: u32,
+	hdr_label: String,
+}
+
+struct AppView {
+	title: String,
+	command_display: String,
+}
+
+struct ClientView {
+	unique_id: String,
+	cert_fingerprint: String,
+	paired_at_display: String,
+}
+
+#[derive(Template)]
+#[template(path = "login.html")]
+struct LoginTemplate {
+	error: Option<String>,
+}
+
+#[derive(Template)]
+#[template(path = "dashboard.html")]
+struct DashboardTemplate {
+	server_name: String,
+	session: Option<SessionView>,
+	hdr_capable_label: String,
+}
+
+#[derive(Template)]
+#[template(path = "apps.html")]
+struct AppsTemplate {
+	applications: Vec<AppView>,
+}
+
+#[derive(Template)]
+#[template(path = "clients.html")]
+struct ClientsTemplate {
+	clients: Vec<ClientView>,
+	legacy_count: usize,
+}
+
+#[derive(Template)]
+#[template(path = "settings.html")]
+struct SettingsTemplate {
+	name: String,
+	address: String,
+	saved: bool,
+}
+
+// -- Helpers -----------------------------------------------------------------------------------
+
+fn yes_no(value: bool) -> &'static str {
+	if value {
+		"Oui"
+	} else {
+		"Non"
+	}
+}
+
+fn format_unix_timestamp(secs: u64) -> String {
+	let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+	if secs > now {
+		return "à l'instant".to_string();
+	}
+	let elapsed = now - secs;
+	if elapsed < 60 {
+		"à l'instant".to_string()
+	} else if elapsed < 3600 {
+		format!("il y a {} min", elapsed / 60)
+	} else if elapsed < 86400 {
+		format!("il y a {} h", elapsed / 3600)
+	} else {
+		format!("il y a {} j", elapsed / 86400)
+	}
+}
+
+fn html_response(rendered: askama::Result<String>) -> Response<Full<Bytes>> {
+	match rendered {
+		Ok(body) => Response::builder()
+			.status(StatusCode::OK)
+			.header("content-type", "text/html; charset=utf-8")
+			.body(Full::new(Bytes::from(body)))
+			.unwrap_or_else(|_| internal_error("Failed to build response.".to_string())),
+		Err(e) => internal_error(format!("Template error: {e}")),
+	}
+}
+
+fn redirect(location: &str) -> Response<Full<Bytes>> {
+	Response::builder()
+		.status(StatusCode::SEE_OTHER)
+		.header("location", location)
+		.body(Full::new(Bytes::new()))
+		.unwrap_or_else(|_| internal_error("Failed to build redirect.".to_string()))
+}
+
+fn bad_request(message: String) -> Response<Full<Bytes>> {
+	Response::builder()
+		.status(StatusCode::BAD_REQUEST)
+		.body(Full::new(Bytes::from(message)))
+		.unwrap()
+}
+
+fn internal_error(message: String) -> Response<Full<Bytes>> {
+	tracing::error!("{message}");
+	Response::builder()
+		.status(StatusCode::INTERNAL_SERVER_ERROR)
+		.body(Full::new(Bytes::from(message)))
+		.unwrap()
+}
+
+fn not_found() -> Response<Full<Bytes>> {
+	Response::builder()
+		.status(StatusCode::NOT_FOUND)
+		.body(Full::new(Bytes::from("Not found")))
+		.unwrap()
+}

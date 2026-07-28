@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion — Ultimate Gaming Server Admin</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 380px; margin: 4rem auto; padding: 0 1rem; background: #111; color: #eee; }
+  input, button { font-size: 1rem; padding: 0.5rem; width: 100%; box-sizing: border-box; margin-top: 0.5rem; }
+  input { background: #0a0a0a; border: 1px solid #333; color: #eee; }
+  button { background: #2a3a5a; border: 1px solid #4a6a9a; color: #cde; border-radius: 4px; cursor: pointer; }
+  .error { color: #ff6b6b; }
+</style>
+</head>
+<body>
+<h1>Ultimate Gaming Server</h1>
+{% if let Some(error) = error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/login">
+  <input type="password" name="password" placeholder="Mot de passe" autofocus required>
+  <button type="submit">Se connecter</button>
+</form>
+</body>
+</html>

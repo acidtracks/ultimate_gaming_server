@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Appareils appairés</h1>
+<table>
+<tr><th>ID client</th><th>Empreinte du certificat</th><th>Appairé le</th><th></th></tr>
+{% for client in clients %}
+<tr>
+  <td class="muted">{{ client.unique_id }}</td>
+  <td class="muted">{{ client.cert_fingerprint }}</td>
+  <td>{{ client.paired_at_display }}</td>
+  <td><form class="inline" method="post" action="/clients/{{ client.unique_id }}/unpair"><button type="submit" class="danger">Révoquer</button></form></td>
+</tr>
+{% endfor %}
+</table>
+
+{% if legacy_count > 0 %}
+<div class="card">
+<h2>Anciens appairages ({{ legacy_count }})</h2>
+<p class="muted">Ces appairages datent d'avant le suivi individuel et ne peuvent pas être révoqués un par un. Les appareils concernés devront se réappairer après un nettoyage global.</p>
+<form method="post" action="/clients/legacy/clear">
+  <button type="submit" class="danger">Effacer les anciens appairages</button>
+</form>
+</div>
+{% endif %}
+{% endblock %}

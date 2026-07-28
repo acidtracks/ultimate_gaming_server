@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Jeux</h1>
+<table>
+<tr><th>Titre</th><th>Commande</th><th></th></tr>
+{% for app in applications %}
+<tr>
+  <td>{{ app.title }}</td>
+  <td class="muted">{{ app.command_display }}</td>
+  <td><form class="inline" method="post" action="/apps/{{ loop.index0 }}/delete"><button type="submit" class="danger">Supprimer</button></form></td>
+</tr>
+{% endfor %}
+</table>
+
+<div class="card">
+<h2>Ajouter un jeu</h2>
+<form method="post" action="/apps/add">
+  <label>Titre<input type="text" name="title" required></label>
+  <label>Commande<input type="text" name="command" required placeholder="/chemin/vers/jeu.sh arg1 arg2"></label>
+  <label>Image boxart (chemin, optionnel)<input type="text" name="boxart"></label>
+  <button type="submit">Ajouter</button>
+</form>
+</div>
+{% endblock %}

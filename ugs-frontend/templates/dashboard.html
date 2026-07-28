@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ server_name }}</h1>
+<div class="card">
+  <h2>Session</h2>
+  {% if let Some(session) = session %}
+    <p>En cours : <strong>{{ session.app_title }}</strong></p>
+    <p class="muted">{{ session.resolution }} @ {{ session.refresh_rate }} Hz — HDR : {{ session.hdr_label }}</p>
+  {% else %}
+    <p class="muted">Aucune session active.</p>
+  {% endif %}
+</div>
+<div class="card">
+  <h2>Capacités GPU</h2>
+  <p>HDR : {{ hdr_capable_label }}</p>
+</div>
+{% endblock %}
