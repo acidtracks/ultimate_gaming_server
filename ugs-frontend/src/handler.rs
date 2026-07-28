@@ -150,6 +150,26 @@ impl AdminService {
 			Ok(c) => c,
 			Err(e) => return internal_error(e),
 		};
+
+		// Scanners (Steam library, Lutris/.desktop shortcuts, ...) discover games at runtime;
+		// none of that is written to config.toml, so showing only the `application` array (as
+		// this page used to) hid every game that isn't manually configured. Re-run the same
+		// scan ugs-backend/ugs-frontend do at their own startup so this page reflects what a
+		// client actually sees in /applist.
+		let scanned_applications = ugs_apps::scan_applications(&server_config.application_scanners)
+			.into_iter()
+			.map(|app| AppView {
+				title: app.title,
+				command_display: app.command.join(" "),
+			})
+			.collect();
+
+		let scanners = server_config
+			.application_scanners
+			.iter()
+			.map(scanner_view)
+			.collect();
+
 		let applications = server_config
 			.applications
 			.into_iter()
@@ -158,7 +178,14 @@ impl AdminService {
 				command_display: app.command.join(" "),
 			})
 			.collect();
-		html_response(AppsTemplate { applications }.render())
+		html_response(
+			AppsTemplate {
+				applications,
+				scanned_applications,
+				scanners,
+			}
+			.render(),
+		)
 	}
 
 	async fn apps_add(&self, request: Request<hyper::body::Incoming>) -> Response<Full<Bytes>> {
@@ -509,6 +536,27 @@ struct AppView {
 	command_display: String,
 }
 
+struct ScannerView {
+	kind: String,
+	detail: String,
+}
+
+fn scanner_view(scanner: &ugs_apps::ApplicationScannerConfig) -> ScannerView {
+	match scanner {
+		ugs_apps::ApplicationScannerConfig::Steam(config) => ScannerView {
+			kind: "Steam".to_string(),
+			detail: format!("Bibliothèque : {}", config.library.display()),
+		},
+		ugs_apps::ApplicationScannerConfig::Desktop(config) => ScannerView {
+			kind: "Raccourcis .desktop".to_string(),
+			detail: format!(
+				"Dossiers : {}",
+				config.directories.iter().map(|d| d.display().to_string()).collect::<Vec<_>>().join(", ")
+			),
+		},
+	}
+}
+
 struct ClientView {
 	unique_id: String,
 	cert_fingerprint: String,
@@ -533,6 +581,8 @@ struct DashboardTemplate {
 #[template(path = "apps.html")]
 struct AppsTemplate {
 	applications: Vec<AppView>,
+	scanned_applications: Vec<AppView>,
+	scanners: Vec<ScannerView>,
 }
 
 #[derive(Template)]

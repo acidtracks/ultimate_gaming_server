@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use ugs_apps::ApplicationConfig;
+use ugs_apps::{ApplicationConfig, ApplicationScannerConfig};
 use ugs_backend::dbus::{RealAudioStreamConfig, RealCompositorConfig, RealControlStreamConfig, RealVideoStreamConfig};
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -30,7 +30,11 @@ impl Default for AdminConfig {
 pub struct ServerConfig {
 	pub name: String,
 	pub address: String,
+	/// Statically-configured applications only (the `[[application]]` blocks) -- editable
+	/// individually. Doesn't include anything a scanner would discover; see
+	/// `application_scanners` and `ugs_apps::scan_applications` for that.
 	pub applications: Vec<ApplicationConfig>,
+	pub application_scanners: Vec<ApplicationScannerConfig>,
 	pub admin: AdminConfig,
 	/// The GameStream service's plain-HTTP port (`webserver.port`) -- used to reach its
 	/// `/admin-api/pending-pairings` and `/submit-pin` endpoints (see `gamestream_client`).
@@ -62,6 +66,7 @@ pub fn load(path: &Path) -> Result<ServerConfig, String> {
 		.to_string();
 	let address = table.get("address").and_then(|v| v.as_str()).unwrap_or("0.0.0.0").to_string();
 	let applications: Vec<ApplicationConfig> = section(&table, "application")?;
+	let application_scanners: Vec<ApplicationScannerConfig> = section(&table, "application_scanner")?;
 	let admin: AdminConfig = section(&table, "admin")?;
 	let webserver_port = table
 		.get("webserver")
@@ -75,6 +80,7 @@ pub fn load(path: &Path) -> Result<ServerConfig, String> {
 		name,
 		address,
 		applications,
+		application_scanners,
 		admin,
 		webserver_port,
 	})

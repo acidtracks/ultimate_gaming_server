@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Jeux</h1>
+
+<h2>Configurés manuellement</h2>
 <table>
 <tr><th>Titre</th><th>Commande</th><th></th></tr>
 {% for app in applications %}
@@ -20,5 +22,27 @@
   <label>Image boxart (chemin, optionnel)<input type="text" name="boxart"></label>
   <button type="submit">Ajouter</button>
 </form>
+</div>
+
+<h2>Détectés par les scanners</h2>
+<p class="muted">Découverts à chaque démarrage par les scanners ci-dessous -- pas dans <code>config.toml</code>, donc pas de suppression individuelle possible ici (ça revient à changer la source : bibliothèque Steam, dossier de raccourcis...).</p>
+<table>
+<tr><th>Titre</th><th>Commande</th></tr>
+{% for app in scanned_applications %}
+<tr>
+  <td>{{ app.title }}</td>
+  <td class="muted">{{ app.command_display }}</td>
+</tr>
+{% endfor %}
+</table>
+
+<div class="card">
+<h2>Scanners configurés</h2>
+{% if scanners.is_empty() %}
+<p class="muted">Aucun scanner configuré.</p>
+{% endif %}
+{% for scanner in scanners %}
+<p><strong>{{ scanner.kind }}</strong> — <span class="muted">{{ scanner.detail }}</span></p>
+{% endfor %}
 </div>
 {% endblock %}
