@@ -131,6 +131,15 @@ fn pop_missing(missing: &mut i64, requested: &mut usize, min_req: usize, in_preb
 	l
 }
 
+/// The audio packet duration actually used for a stream: the one the client asked for if we support
+/// it, the default otherwise. The PulseServer clock and the encoder's RTP timestamps must agree on it.
+pub(crate) fn effective_packet_duration_ms(requested_ms: u32) -> u32 {
+	match requested_ms {
+		5 | 10 => requested_ms,
+		_ => 1000 / DEFAULT_CLOCK_RATE_HZ,
+	}
+}
+
 impl PulseServer {
 	pub fn spawn(
 		listener: std::os::unix::net::UnixListener,
@@ -145,19 +154,14 @@ impl PulseServer {
 		let listener = UnixListener::from_std(listener);
 		let poll = mio::Poll::new()?;
 
-		let clock_rate_hz = match packet_duration_ms {
-			5 | 10 => 1000 / packet_duration_ms,
-			_ => {
-				if packet_duration_ms != 0 {
-					tracing::warn!(
-						"Unsupported packet_duration_ms {}, falling back to default {}Hz",
-						packet_duration_ms,
-						DEFAULT_CLOCK_RATE_HZ,
-					);
-				}
-				DEFAULT_CLOCK_RATE_HZ
-			},
-		};
+		if !matches!(packet_duration_ms, 0 | 5 | 10) {
+			tracing::warn!(
+				"Unsupported packet_duration_ms {}, falling back to default {}Hz",
+				packet_duration_ms,
+				DEFAULT_CLOCK_RATE_HZ,
+			);
+		}
+		let clock_rate_hz = 1000 / effective_packet_duration_ms(packet_duration_ms);
 
 		let mut clock = mio_timerfd::TimerFd::new(mio_timerfd::ClockId::Monotonic)?;
 		clock.set_timeout_interval(&time::Duration::from_nanos(1_000_000_000 / clock_rate_hz as u64))?;

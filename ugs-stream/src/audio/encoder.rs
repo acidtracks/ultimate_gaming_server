@@ -32,6 +32,7 @@ impl AudioEncoder {
 	#[allow(clippy::too_many_arguments)]
 	pub fn spawn(
 		sample_rate: u32,
+		packet_duration_ms: u32,
 		stream_config: &OpusStreamConfig,
 		frame_rx: crossbeam_channel::Receiver<AudioFrame>,
 		frame_recycle_tx: crossbeam_channel::Sender<AudioFrame>,
@@ -75,6 +76,7 @@ impl AudioEncoder {
 			.name("audio-encode".to_string())
 			.spawn(move || {
 				inner.run(
+					packet_duration_ms,
 					frame_rx,
 					frame_recycle_tx,
 					fec_encoder,
@@ -98,6 +100,7 @@ impl AudioEncoderInner {
 	#[allow(clippy::too_many_arguments)]
 	fn run(
 		self,
+		packet_duration_ms: u32,
 		frame_rx: crossbeam_channel::Receiver<AudioFrame>,
 		frame_recycle_tx: crossbeam_channel::Sender<AudioFrame>,
 		mut fec_encoder: ReedSolomon,
@@ -120,7 +123,13 @@ impl AudioEncoderInner {
 		rt.block_on(start_notify.notified());
 
 		let mut sequence_number = 0u16;
-		let stream_start_time = std::time::Instant::now();
+
+		// RTP timestamp of the next audio packet, in milliseconds. Moonlight requires it to advance by
+		// exactly `packet_duration_ms` per packet: it derives each FEC block's base timestamp from a data
+		// packet as `timestamp - index_in_block * packet_duration` and expects it to match the
+		// `base_timestamp` of the block's parity shards (`RtpAudioQueue.c`). A wall-clock timestamp breaks
+		// that invariant, which makes debug builds of moonlight-common-c abort on an assertion.
+		let mut rtp_timestamp = 0u32;
 
 		// For unknown reasons, the RS parity matrix computed by our RS implementation.
 		// doesn't match the one Nvidia uses for audio data. I'm not exactly sure why,
@@ -161,8 +170,7 @@ impl AudioEncoderInner {
 				},
 			};
 
-			// TODO: Figure out the 1000 / 90 value.
-			let timestamp = ((std::time::Instant::now() - stream_start_time).as_micros() / (1000 / 90)) as u32;
+			let timestamp = rtp_timestamp;
 			let encoded_size = match encoder.encode_float(&frame.buf, &mut encoded_audio) {
 				Ok(encoded_size) => encoded_size,
 				Err(e) => {
@@ -223,6 +231,7 @@ impl AudioEncoderInner {
 			}
 
 			sequence_number = sequence_number.wrapping_add(1);
+			rtp_timestamp = rtp_timestamp.wrapping_add(packet_duration_ms);
 
 			// Copy the payload to the shard.
 			unsafe {

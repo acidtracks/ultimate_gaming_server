@@ -13,7 +13,7 @@ use ugs_interop::shutdown::SessionShutdownReason;
 use crate::SessionKeysReceiver;
 
 use self::encoder::AudioEncoder;
-use self::pulse_server::{PulseServer, CAPTURE_SAMPLE_RATE};
+use self::pulse_server::{effective_packet_duration_ms, PulseServer, CAPTURE_SAMPLE_RATE};
 
 mod buffer;
 mod encoder;
@@ -271,6 +271,7 @@ impl AudioStream {
 		// Spawn audio encoder — gated behind start_notify.
 		AudioEncoder::spawn(
 			CAPTURE_SAMPLE_RATE,
+			effective_packet_duration_ms(context.packet_duration_ms),
 			&context.audio_config.stream_config,
 			frame_rx,
 			frame_recycle_tx,
