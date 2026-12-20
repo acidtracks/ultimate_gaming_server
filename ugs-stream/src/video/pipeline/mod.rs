@@ -912,6 +912,8 @@ impl VideoPipelineInner {
 	) -> Result<(std::time::Duration, std::time::Duration), ()> {
 		let ctx = &self.context;
 
+		debug_dump_video(&packet.data);
+
 		// Calculate RTP timestamp from PTS (convert to 90kHz clock)
 		let rtp_timestamp = (packet.pts * 90000 / ctx.fps as u64) as u32;
 
@@ -959,3 +961,27 @@ impl VideoPipelineInner {
 #[cfg(test)]
 #[path = "../../tests/video_pipeline.rs"]
 mod tests;
+
+/// Debug aid: when `UGS_DEBUG_DUMP_VIDEO` names a file, every encoded video packet is appended
+/// to it as a raw elementary stream (decodable with e.g. `ffmpeg -i <file> out.png`), to inspect
+/// exactly what is sent to clients without needing one that can show it.
+fn debug_dump_video(data: &[u8]) {
+	use std::io::Write;
+	static DUMP: std::sync::OnceLock<Option<std::sync::Mutex<std::fs::File>>> = std::sync::OnceLock::new();
+	let dump = DUMP.get_or_init(|| {
+		let path = std::env::var_os("UGS_DEBUG_DUMP_VIDEO")?;
+		match std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+			Ok(file) => {
+				tracing::warn!("Dumping encoded video to {}", path.to_string_lossy());
+				Some(std::sync::Mutex::new(file))
+			},
+			Err(e) => {
+				tracing::warn!("Can't open video dump file {}: {e}", path.to_string_lossy());
+				None
+			},
+		}
+	});
+	if let Some(file) = dump {
+		let _ = file.lock().unwrap().write_all(data);
+	}
+}
