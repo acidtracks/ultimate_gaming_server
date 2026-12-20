@@ -14,12 +14,17 @@
 //! underlying DMA-BUF fd is stable. ObjectId-keying would miss the cache
 //! every frame; FD-keying catches the reuse.
 //!
-//! The kernel also recycles fd numbers for *new* buffers (e.g. when a game
-//! recreates its swapchain after switching HDR format from PQ to scRGB), so a
-//! cache hit on the fd alone may actually be a different buffer. A hit is only
-//! trusted when the import parameters (dimensions, format, plane layout,
-//! modifier) also match; mismatched entries are retired and freed after
-//! `CACHE_TTL`, once any in-flight GPU work using them has completed.
+//! The fd *number* is not a stable identity, though: the kernel recycles fd
+//! numbers for *new* buffers, typically when a game recreates its swapchain.
+//! When the new swapchain has the same dimensions/format/modifier as the old one
+//! (e.g. an SDR→HDR10 switch, which only changes the color space), keying by fd
+//! number would keep returning the old swapchain's imports, which nothing draws
+//! into anymore: the stream freezes or turns black. Entries are therefore keyed
+//! by the DMA-BUF's identity, its `(st_dev, st_ino)` — every dma-buf object has
+//! its own inode, shared by all fds that refer to it — and a hit is additionally
+//! only trusted when the import parameters (dimensions, format, plane layout,
+//! modifier) match. Mismatched entries are retired and freed after `CACHE_TTL`,
+//! once any in-flight GPU work using them has completed.
 //!
 //! The cache evicts entries that have not been touched in `CACHE_TTL`. The
 //! compositor holds client buffers alive until the encoder signals `consumed`,
@@ -89,6 +94,20 @@ impl ImportParams {
 	}
 }
 
+/// Identity of the buffer an fd refers to: `(st_dev, st_ino)`. Unlike the fd number, it is
+/// unique per dma-buf object for as long as the object lives.
+pub(crate) type BufferIdentity = (u64, u64);
+
+/// Returns the identity of the buffer `fd` refers to, without taking ownership of `fd`.
+pub(crate) fn buffer_identity(fd: RawFd) -> Result<BufferIdentity, String> {
+	use std::os::unix::fs::MetadataExt;
+	use std::os::unix::io::FromRawFd;
+	// SAFETY: `fd` stays owned by the caller; ManuallyDrop keeps the temporary File from closing it.
+	let file = std::mem::ManuallyDrop::new(unsafe { std::fs::File::from_raw_fd(fd) });
+	let metadata = file.metadata().map_err(|e| format!("fstat on DMA-BUF fd {fd} failed: {e}"))?;
+	Ok((metadata.dev(), metadata.ino()))
+}
+
 /// Cached Vulkan resources for a single compositor buffer slot.
 struct CachedImport {
 	image: vk::Image,
@@ -105,9 +124,11 @@ struct CachedImport {
 pub struct DmaBufImporter {
 	context: VideoContext,
 	external_memory_fd: ash::khr::external_memory_fd::Device,
-	/// Per-FD cache — keyed by the DMA-BUF fd so the same underlying buffer
-	/// is reused even when the driver wraps it in new `wl_buffer` objects.
-	cache: HashMap<RawFd, CachedImport>,
+	/// Per-buffer cache — keyed by the DMA-BUF's identity (see
+	/// [`buffer_identity`]) so the same underlying buffer is reused even when the
+	/// driver wraps it in new `wl_buffer` objects, and a new buffer that happens to
+	/// get a recycled fd number is not mistaken for an old one.
+	cache: HashMap<BufferIdentity, CachedImport>,
 	/// Imports whose fd was recycled for a different buffer, awaiting TTL
 	/// expiry before destruction (in-flight GPU work may still reference them).
 	retired: Vec<CachedImport>,
@@ -155,9 +176,10 @@ impl DmaBufImporter {
 		}
 
 		let params = ImportParams::new(width, height, format, planes);
+		let key = buffer_identity(fd)?;
 
 		let now = Instant::now();
-		if let Some(cached) = self.cache.get_mut(&fd) {
+		if let Some(cached) = self.cache.get_mut(&key) {
 			if cached.params == params {
 				cached.last_used = now;
 				return Ok((cached.image, false));
@@ -169,7 +191,7 @@ impl DmaBufImporter {
 		// HDR format). Reusing the stale image would make the GPU read the old
 		// buffer with the wrong format/stride — a device-lost fault. Retire it
 		// for TTL-deferred destruction in case prior GPU work still uses it.
-		if let Some(mut stale) = self.cache.remove(&fd) {
+		if let Some(mut stale) = self.cache.remove(&key) {
 			debug!(
 				"fd {fd} now refers to a different buffer ({:?} -> {:?}); retiring stale import",
 				stale.params, params
@@ -187,7 +209,7 @@ impl DmaBufImporter {
 		let (image, memory) = self.import_internal(width, height, format, planes)?;
 
 		self.cache.insert(
-			fd,
+			key,
 			CachedImport {
 				image,
 				memory,
