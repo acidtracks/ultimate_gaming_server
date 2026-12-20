@@ -3,7 +3,13 @@
 //! `ugs_webserver::HttpHandler` -- transport (listening, TLS, accept loops) lives entirely in
 //! `ugs-webserver`; this module only ever receives an already-accepted request to dispatch.
 
-use std::{collections::HashMap, net::SocketAddr, path::PathBuf, str::FromStr};
+use std::{
+	collections::HashMap,
+	net::SocketAddr,
+	path::PathBuf,
+	str::FromStr,
+	sync::{Arc, RwLock},
+};
 
 use async_shutdown::ShutdownManager;
 use http_body_util::{BodyExt, Full, Limited};
@@ -18,6 +24,7 @@ use serde::{Deserialize, Serialize};
 
 use ugs_backend::dbus::{SessionContextDto, SessionKeyDataDto};
 use ugs_backend::ShutdownReason;
+use ugs_apps::ApplicationScannerConfig;
 use ugs_session::{application::ApplicationConfig, APP_LAUNCH_HTTP_TIMEOUT_SECS};
 use ugs_stream::audio::AudioChannels;
 use ugs_webserver::{bad_request, not_found, rtsp_host, unauthorized, HttpHandler};
@@ -92,7 +99,14 @@ pub struct GameStreamService {
 	name: String,
 	rtsp_port: u16,
 	webserver_config: WebserverConfig,
-	applications: Vec<ApplicationConfig>,
+	/// Applications listed explicitly in `config.toml`; always part of `applications`.
+	configured_applications: Arc<Vec<ApplicationConfig>>,
+	/// Scanners (Steam, Lutris, .desktop) re-run on every `/applist`, so games installed while
+	/// the frontend is running show up the next time a client opens the server.
+	application_scanners: Arc<Vec<ApplicationScannerConfig>>,
+	/// Configured + scanned applications, as of the last `/applist`. `/appasset` and `/launch`
+	/// look applications up here by ID, so they resolve exactly what the client was shown.
+	applications: Arc<RwLock<Vec<ApplicationConfig>>>,
 	unique_id: String,
 	client_manager: ClientManager,
 	backend: BackendProxy<'static>,
@@ -111,7 +125,8 @@ impl GameStreamService {
 		name: String,
 		rtsp_port: u16,
 		webserver_config: WebserverConfig,
-		applications: Vec<ApplicationConfig>,
+		configured_applications: Vec<ApplicationConfig>,
+		application_scanners: Vec<ApplicationScannerConfig>,
 		unique_id: String,
 		// Passing certificate content as string.
 		server_certs: String,
@@ -127,10 +142,19 @@ impl GameStreamService {
 			.await
 			.map_err(|e| tracing::error!("Failed to query backend capabilities: {e}"))?;
 
+		let configured_applications = Arc::new(configured_applications);
+		let application_scanners = Arc::new(application_scanners);
+		let applications = Arc::new(RwLock::new(collect_applications(
+			&configured_applications,
+			&application_scanners,
+		)));
+
 		Ok(Self {
 			name,
 			rtsp_port,
 			webserver_config,
+			configured_applications,
+			application_scanners,
 			applications,
 			unique_id,
 			client_manager,
@@ -146,9 +170,41 @@ impl GameStreamService {
 		&self.webserver_config
 	}
 
-	fn app_list(&self) -> Response<Full<Bytes>> {
+	/// Re-runs the application scanners and returns the fresh list, also kept for later
+	/// `/appasset` and `/launch` lookups. Scanning touches the filesystem and SQLite, so it runs
+	/// on the blocking pool.
+	async fn refresh_applications(&self) -> Vec<ApplicationConfig> {
+		let configured = self.configured_applications.clone();
+		let scanners = self.application_scanners.clone();
+		let fresh = match tokio::task::spawn_blocking(move || collect_applications(&configured, &scanners)).await {
+			Ok(fresh) => fresh,
+			Err(e) => {
+				tracing::warn!("Application scan failed, keeping the previous list: {e}");
+				return self.applications.read().unwrap().clone();
+			},
+		};
+
+		let mut applications = self.applications.write().unwrap();
+		if applications.len() != fresh.len() {
+			tracing::info!("Application list changed: {} -> {} applications.", applications.len(), fresh.len());
+		}
+		*applications = fresh.clone();
+		fresh
+	}
+
+	fn find_application(&self, application_id: i32) -> Option<ApplicationConfig> {
+		self.applications
+			.read()
+			.unwrap()
+			.iter()
+			.find(|a| a.id() == application_id)
+			.cloned()
+	}
+
+	async fn app_list(&self) -> Response<Full<Bytes>> {
+		let applications = self.refresh_applications().await;
 		let mut response = "<root status_code=\"200\">".to_string();
-		for application in self.applications.iter() {
+		for application in applications.iter() {
 			response += "<App>";
 
 			let hdr_supported = u8::from(self.hdr_supported);
@@ -186,7 +242,7 @@ impl GameStreamService {
 			},
 		};
 
-		let application = match self.applications.iter().find(|&a| a.id() == application_id) {
+		let application = match self.find_application(application_id) {
 			Some(application) => application,
 			None => {
 				let message = format!("Couldn't find application with ID {}.", application_id - 1);
@@ -526,7 +582,7 @@ impl GameStreamService {
 		let hdr_mode: u32 = params.remove("hdrMode").and_then(|s| s.parse().ok()).unwrap_or(0);
 		let hdr = hdr_mode != 0;
 
-		let application = match self.applications.iter().find(|&a| a.id() == application_id) {
+		let application = match self.find_application(application_id) {
 			Some(application) => application,
 			None => {
 				let message = format!("Couldn't find application with ID {}.", application_id - 1);
@@ -538,7 +594,7 @@ impl GameStreamService {
 		let initialize_result = self
 			.backend
 			.initialize_session(SessionContextDto {
-				application: application.into(),
+				application: (&application).into(),
 				application_id,
 				resolution: (width, height),
 				refresh_rate,
@@ -740,7 +796,7 @@ impl HttpHandler for GameStreamService {
 					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
 						return resp;
 					}
-					self.app_list()
+					self.app_list().await
 				},
 				(&Method::GET, "/appasset") => {
 					if let Some(resp) = self.verify_paired_client(&peer_cert_fingerprint) {
@@ -909,4 +965,16 @@ fn escape_xml(input: impl AsRef<str>) -> String {
 		.replace(">", "&gt;")
 		.replace("\"", "&quot;")
 		.replace("'", "&apos;")
+}
+
+/// Applications offered to clients: the ones configured in `config.toml`, then whatever the
+/// scanners currently find, with boxart filled in where missing.
+fn collect_applications(
+	configured: &[ApplicationConfig],
+	scanners: &Vec<ApplicationScannerConfig>,
+) -> Vec<ApplicationConfig> {
+	let mut applications = configured.to_vec();
+	applications.extend(ugs_apps::scan_applications(scanners));
+	ugs_apps::resolve_missing_boxart(&mut applications);
+	applications
 }

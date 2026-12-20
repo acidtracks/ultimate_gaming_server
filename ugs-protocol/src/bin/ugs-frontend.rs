@@ -106,13 +106,8 @@ async fn main() -> Result<(), ()> {
 		.with(EnvFilter::try_from_env("UGS_LOG").unwrap_or_else(|_| EnvFilter::new("error")))
 		.init();
 
-	let mut config = Config::load(&args.config)?;
+	let config = Config::load(&args.config)?;
 	tracing::debug!("Using configuration:\n{config:#?}");
-
-	let scanned_applications = ugs_apps::scan_applications(&config.application_scanners);
-	tracing::debug!("Adding scanned applications:\n{scanned_applications:#?}");
-	config.applications.extend(scanned_applications);
-	ugs_apps::resolve_missing_boxart(&mut config.applications);
 
 	let shutdown = ShutdownManager::new();
 	tokio::spawn({
@@ -156,6 +151,7 @@ async fn main() -> Result<(), ()> {
 			config.stream.port,
 			config.webserver.clone(),
 			config.applications.clone(),
+			config.application_scanners.clone(),
 			client_manager.persistent_state().get_uuid()?.to_string(),
 			cert,
 			client_manager,
